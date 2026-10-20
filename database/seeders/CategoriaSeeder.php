@@ -30,7 +30,13 @@ class CategoriaSeeder extends Seeder
                 'nombre' => 'Bebida',
             ),
             array(
-                'nombre' => 'Salsa',
+                'nombre' => 'Pescado',
+            ),
+            array(
+                'nombre' => 'Frutos secos'
+            ),
+            array(
+                'nombre' => 'Cereales'
             )
         );
         foreach ($arrayCategorias as $categoria) {

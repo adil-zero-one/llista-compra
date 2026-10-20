@@ -19,15 +19,15 @@ class ProductoFactory extends Factory
      */
     public function definition(): array
     {
-        return [
-            'nombre' => ($this->faker->randomElement([
+       return [
+/*            'nombre' => ($this->faker->randomElement([
                 $this->faker->vegetableName(),
                 $this->faker->fruitName(),
                 $this->faker->meatName(),
                 $this->faker->dairyName(),
                 $this->faker->beverageName(),
                 $this->faker->sauceName(),
-            ])),
+            ])),*/
 
         ];
     }
