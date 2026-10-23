@@ -21,8 +21,9 @@ return new class extends Migration
                 ->constrained('productos')
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
-                $table->boolean('completado')->default(false);
-                $table->unique(['lista_id', 'producto_id']);
+            $table->boolean('completado')->default(false);
+            $table->unique(['lista_id', 'producto_id']);
+            $table->integer('cantidad')->default(1);
             $table->timestamps();
         });
     }

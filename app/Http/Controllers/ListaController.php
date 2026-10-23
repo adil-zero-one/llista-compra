@@ -3,13 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Lista;
+use App\Models\Producto;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ListaController extends Controller
 {
     public function index()
     {
-        
+
         $listas = Lista::query()->paginate(10);
         return view('lista.index', ["arrayListas" => $listas]);
     }
@@ -40,10 +42,13 @@ class ListaController extends Controller
 
         $lista = new Lista;
         $lista->nombre = $request->nombre;
+        $lista->user_id = Auth::id();
         $lista->save();
 
+        return redirect()->back()->with('success', 'Lista creada con éxito.');
+
         //$listas = Lista::all();
-        return redirect()->route('lista.index');
+        //return redirect()->route('lista.index');
     }
 
     /**
@@ -52,7 +57,13 @@ class ListaController extends Controller
     public function show(string $id)
     {
         $lista = Lista::findOrFail($id);
-        return view('lista.show', ["lista" => $lista, "id" => $id]);
+
+        $productos = Producto::all();
+
+        return view('lista.show', [
+            'lista' => $lista,
+            'productos' => $productos,
+        ]);
     }
 
     /**
@@ -84,7 +95,8 @@ class ListaController extends Controller
         $lista->nombre = $request->nombre;
         $lista->save();
 
-        return redirect()->route('lista.index');
+        return redirect()->back()->with('success', 'Lista editada con éxito.');
+        //return redirect()->route('lista.index');
     }
 
     /**
@@ -95,7 +107,73 @@ class ListaController extends Controller
         $lista = Lista::findOrFail($id);
         $lista->delete();
         //lista::destroy($id); Esto es lo mismo que lo de arriba
+        return redirect()->back()->with('success', 'Lista eliminada con éxito.');
+        //return redirect()->route('lista.index');
+    }
 
-        return redirect()->route('lista.index');
+
+    // Añadir producto a la lista
+    public function addProducto(Request $request, $listaId)
+    {
+        $request->validate([
+            'producto_id' => 'required|exists:productos,id',
+            'cantidad' => 'required|integer|min:1',
+        ]);
+
+        $lista = Lista::findOrFail($listaId);
+
+        if ($lista->user_id != Auth::id()) {
+            return redirect()->route('lista.index');
+        }
+
+        $lista->productos()->syncWithoutDetaching([
+            $request->producto_id => [
+                'cantidad' => $request->cantidad,
+            ],
+        ]);
+
+        return redirect()->back()->with(
+            'success',
+            'Producto añadido a la lista con éxito.'
+        );
+    }
+
+    // Eliminar producto de la lista
+    public function removeProducto($listaId, $productoId)
+    {
+        $lista = Lista::findOrFail($listaId);
+
+        if ($lista->user_id != Auth::id()) {
+            return redirect()->route('lista.index');
+        }
+
+        $lista->productos()->detach($productoId);
+
+        return redirect()->back()->with(
+            'success',
+            'Producto eliminado de la lista con éxito.'
+        );
+    }
+
+    // Marcar o desmarcar un producto como completado
+    public function toggleProducto($listaId, $productoId)
+    {
+        $lista = Lista::findOrFail($listaId);
+
+        if ($lista->user_id != Auth::id()) {
+            return redirect()->route('lista.index');
+        }
+
+        $producto = $lista->productos()
+            ->where('productos.id', $productoId)
+            ->firstOrFail();
+
+        $completado = !$producto->pivot->completado;
+
+        $lista->productos()->updateExistingPivot($productoId, [
+            'completado' => $completado,
+        ]);
+
+        return redirect()->back();
     }
 }

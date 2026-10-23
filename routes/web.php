@@ -5,8 +5,6 @@ use App\Http\Controllers\ListaController;
 use App\Http\Controllers\ProductoController;
 use Illuminate\Support\Facades\Route;
 
-//Route::get('/', [HomeController::class])->name('home');
-
 Route::get('/', function () {
     return view('home');
 })->name('home');
@@ -29,3 +27,10 @@ Route::put('/lista/update/{id}', [ListaController::class, 'update'])->name('list
 
 Route::delete('/lista/destroy/{id}', [ListaController::class, 'destroy'])->name('lista.destroy');
 
+/* Route::resource('productos', ProductoController::class)->only([
+    'index', 'show'
+]);
+ 
+Route::resource('lista', ListaController::class);
+
+ */

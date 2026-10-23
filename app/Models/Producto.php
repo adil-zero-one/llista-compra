@@ -16,4 +16,11 @@ class Producto extends Model
     {
         return $this->belongsTo(Categoria::class);
     }
+
+    public function listas()
+    {
+        return $this->belongsToMany(Lista::class, 'listas_productos')
+            ->withPivot('cantidad', 'completado')
+            ->withTimestamps();
+    }
 }

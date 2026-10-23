@@ -21,7 +21,7 @@ return new class extends Migration
                 ->constrained('categorias')
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
-            $table->unique(['lista_id', 'categoria_id']);
+            $table->unique(['lista_id', 'categoria_id', 'nombre']);
             $table->timestamps();
         });
     }
