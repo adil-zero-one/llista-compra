@@ -10,8 +10,10 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "jzonta/faker-restaurant": "^2.0",
         "laravel/framework": "^13.17",
         "laravel/socialite": "^5.31",
+        "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0"
     },
     "require-dev": {
