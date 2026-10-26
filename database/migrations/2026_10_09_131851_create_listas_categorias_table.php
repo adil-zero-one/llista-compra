@@ -21,7 +21,12 @@ return new class extends Migration
                 ->constrained('categorias')
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
-            $table->unique(['lista_id', 'categoria_id', 'nombre']);
+              /*   la tabla listas_categorias no tiene una columna nombre, solo lista_id
+                y categoria_id y el timestamp, la migracion estaba intentando
+                crear un unique index usando una columna que no existe
+
+                $table->unique(['lista_id', 'categoria_id', 'nombre']); */
+                $table->unique(['lista_id', 'categoria_id']);
             $table->timestamps();
         });
     }
