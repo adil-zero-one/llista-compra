@@ -40,8 +40,9 @@
                                 @foreach ($lista->productos as $producto)
                                     <tr>
                                         <td>
-                                            {{ $categoria->nombre }}
+                                            {{ $producto->categoria?->nombre ?? 'Sin categoría' }}
                                         </td>
+
                                         <td>
                                             <form action="{{ route('lista.producto.toggle', [$lista->id, $producto->id]) }}"
                                                 method="POST">
@@ -54,71 +55,16 @@
                                                     @if ($producto->pivot->completado) checked @endif>
                                             </form>
                                         </td>
+
                                         <td>
                                             <span
                                                 @if ($producto->pivot->completado) class="text-decoration-line-through text-muted" @endif>
                                                 {{ $producto->nombre }}
                                             </span>
                                         </td>
+
                                         <td>{{ $producto->pivot->cantidad }}</td>
-                                        <td>
-                                            <form action="{{ route('lista.removeProducto', [$lista->id, $producto->id]) }}"
-                                                method="POST">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-danger btn-sm">Quitar</button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    @endif
 
-                    <hr>
-                    <h5>Añadir producto</h5>
-
-                    <form action="{{ route('lista.addProducto', $lista->id) }}" method="POST"
-                        class="row g-2 justify-content-center">
-                        @csrf
-
-                        <div class="col-auto">
-                            <select name="producto_id" class="form-control" required>
-                                @foreach ($productos as $producto)
-                                    <option value="{{ $producto->id }}">{{ $producto->nombre }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div class="col-auto">
-                            <input type="number" name="cantidad" class="form-control" placeholder="Cantidad" required
-                                min="1">
-                        </div>
-
-                        <div class="col-auto">
-                            <button type="submit" class="btn btn-success">Añadir</button>
-                        </div>
-                    </form>
-
-                    <hr>
-                    <h5>Eliminar producto de la lista</h5>
-
-                    @if ($lista->productos->isEmpty())
-                        <p>No hay productos que eliminar</p>
-                    @else
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>Nombre</th>
-                                    <th>Cantidad</th>
-                                    <th>Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($lista->productos as $producto)
-                                    <tr>
-                                        <td>{{ $producto->nombre }}</td>
-                                        <td>{{ $producto->pivot->cantidad }}</td>
                                         <td>
                                             <form action="{{ route('lista.removeProducto', [$lista->id, $producto->id]) }}"
                                                 method="POST">

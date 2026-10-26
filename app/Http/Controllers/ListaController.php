@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Lista;
 use App\Models\Producto;
+use App\Models\Categoria;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+
 
 class ListaController extends Controller
 {
@@ -54,17 +56,30 @@ class ListaController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $lista = Lista::findOrFail($id);
+        $categorias = Categoria::all();
+        $categoriaId = $request->query('categoria_id');
+        $productos = Producto::query();
 
-        $productos = Producto::all();
+        if ($categoriaId) {
+            $productos->where('categoria_id', $categoriaId);
+        }
+
+        $productos->whereDoesntHave('listas', function ($query) use ($id) {
+            $query->where('listas.id', $id);
+        });
 
         return view('lista.show', [
             'lista' => $lista,
-            'productos' => $productos,
+            'productos' => $productos->get(),
+            'categorias' => $categorias,
+            'categoriaId' => $categoriaId,
         ]);
     }
+
+
 
     /**
      * Show the form for editing the specified resource.

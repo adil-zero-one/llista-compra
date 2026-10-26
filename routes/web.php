@@ -27,6 +27,20 @@ Route::put('/lista/update/{id}', [ListaController::class, 'update'])->name('list
 
 Route::delete('/lista/destroy/{id}', [ListaController::class, 'destroy'])->name('lista.destroy');
 
+// Añadir un producto a la lista
+Route::post('/lista/{lista}/producto', [ListaController::class, 'addProducto'])
+    ->name('lista.addProducto');
+
+// Quitar un producto de la lista
+Route::delete('/lista/{lista}/producto/{producto}', [ListaController::class, 'removeProducto'])
+    ->name('lista.removeProducto');
+
+// Marcar un producto como completado o pendiente
+Route::patch('/lista/{lista}/producto/{producto}/toggle', [ListaController::class, 'toggleProducto'])
+    ->name('lista.producto.toggle');
+
+    
+
 /* Route::resource('productos', ProductoController::class)->only([
     'index', 'show'
 ]);
