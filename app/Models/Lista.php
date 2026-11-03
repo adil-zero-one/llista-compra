@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\User;
 
 class Lista extends Model
 {
@@ -21,6 +22,13 @@ class Lista extends Model
     {
         return $this->belongsToMany(Producto::class, 'listas_productos')
             ->withPivot('cantidad', 'completado')
+            ->withTimestamps();
+    }
+
+    public function usuariosCompartidos()
+    {
+        return $this->belongsToMany(User::class, 'lista_usuario')
+            ->withPivot('permiso')
             ->withTimestamps();
     }
 }

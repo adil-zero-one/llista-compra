@@ -13,17 +13,26 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Hidden; */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use App\Models\Lista;
 
 /* #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])] */
+
 class User extends Authenticatable
 {
     public function listas()
     {
         return $this->hasMany(Lista::class);
+    }
+
+    public function listasCompartidas()
+    {
+        return $this->belongsToMany(Lista::class, 'lista_usuario')
+            ->withPivot('permiso')
+            ->withTimestamps();
     }
 
     /** @use HasFactory<UserFactory> */
@@ -55,7 +64,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             // 'hashed' => convertiendo una contraseña y la guardamos a bcrypt hash
-            'password'=> 'hashed',
+            'password' => 'hashed',
         ];
     }
 

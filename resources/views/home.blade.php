@@ -4,41 +4,18 @@
 
 @section('content')
 
-    <div class="mt-4 mb-5">
-
-        @if (Route::has('login'))
-            <nav class="flex items-center justify-end gap-4">
-                @auth
-                    <a href="{{ url('/dashboard') }}"
-                        class="inline-block px-5 py-1.5 dark:text-[#EDEDEC] border-[#19140035] hover:border-[#1915014a] border text-[#1b1b18] dark:border-[#3E3E3A] dark:hover:border-[#62605b] rounded-sm text-sm leading-normal">
-                        Dashboard
-                    </a>
-                @else
-                    <a href="{{ route('login') }}"
-                        class="inline-block px-5 py-1.5 dark:text-[#EDEDEC] text-[#1b1b18] border border-transparent hover:border-[#19140035] dark:hover:border-[#3E3E3A] rounded-sm text-sm leading-normal">
-                        Inicia sesión
-                    </a>
-
-                    @if (Route::has('register'))
-                        <a href="{{ route('register') }}"
-                            class="inline-block px-5 py-1.5 dark:text-[#EDEDEC] border-[#19140035] hover:border-[#1915014a] border text-[#1b1b18] dark:border-[#3E3E3A] dark:hover:border-[#62605b] rounded-sm text-sm leading-normal">
-                            regístrate
-                        </a>
-                    @endif
-                @endauth
-            </nav>
-        @endif
+    <div class="container mt-4 mb-5">
 
         @auth
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-body text-center py-5">
 
-                    <img src="{{ asset('img/minilogo.png') }}" alt="Logo de Lista de la compra" class="img-fluid mb-3"
+                    <img src="{{ asset('img/minilogo.png') }}"
+                        alt="Logo de Lista de la compra"
+                        class="img-fluid mb-3"
                         style="max-width: 100px;">
 
-                    <h2>
-                        Bienvenido a tu lista de la compras
-                    </h2>
+                    <h2>Bienvenido, {{ Auth::user()->name }}</h2>
 
                     <p class="text-muted">
                         Organiza tus compras y consulta tus listas.
@@ -49,17 +26,17 @@
                         <div class="col-md-5 col-lg-4">
                             <div class="card h-100">
                                 <div class="card-body py-4">
-                                    <h5 class="card-title">
-                                        Mis listas
-                                    </h5>
+
+                                    <h5 class="card-title">Mis listas</h5>
 
                                     <p class="card-text">
                                         Consulta y gestiona tus listas de la compra.
                                     </p>
 
-                                    <a href="{{ route('listas.index') }}" class="btn btn-success">
-                                        Ver listas
+                                    <a href="{{ route('lista.index') }}" class="btn btn-success">
+                                        Ver mis listas
                                     </a>
+
                                 </div>
                             </div>
                         </div>
@@ -67,21 +44,33 @@
                         <div class="col-md-5 col-lg-4">
                             <div class="card h-100">
                                 <div class="card-body py-4">
-                                    <h5 class="card-title">
-                                        Listas de los amigos
-                                    </h5>
+
+                                    <h5 class="card-title">Listas compartidas</h5>
 
                                     <p class="card-text">
-                                        Explora las listas compartidas por tus amigos.
+                                        Consulta las listas que otros usuarios han compartido contigo.
                                     </p>
 
-                                    <a href="{{ route('listas.amigos') }}" class="btn btn-outline-success">
-                                        Ver listas de amigos
+                                    <a href="{{ route('lista.compartidas') }}" class="btn btn-outline-success">
+                                        Ver listas compartidas
                                     </a>
+
                                 </div>
                             </div>
                         </div>
+
                     </div>
+
+                    <hr class="my-4">
+
+                    <form action="{{ route('logout') }}" method="POST">
+                        @csrf
+
+                        <button type="submit" class="btn btn-outline-danger">
+                            Cerrar sesión
+                        </button>
+                    </form>
+
                 </div>
             </div>
         @endauth
@@ -90,21 +79,34 @@
             <div class="card shadow-sm border-0">
                 <div class="card-body text-center py-5">
 
-                    <img src="{{ asset('img/minilogo.png') }}" alt="Logo de Lista de la compra" class="img-fluid mb-3"
+                    <img src="{{ asset('img/minilogo.png') }}"
+                        alt="Logo de Lista de la compra"
+                        class="img-fluid mb-3"
                         style="max-width: 100px;">
 
-                    <h2>
-                        Bienvenido a la lista de la compra
-                    </h2>
+                    <h2>Bienvenido a Lista de la compra</h2>
 
                     <p class="text-muted">
                         Organiza tus productos y prepara tus compras fácilmente.
                     </p>
 
                     <p>
-                        Inicia sesión o regístrate para gestionar tus listas.
+                        Inicia sesión o crea una cuenta para empezar a gestionar tus listas.
                     </p>
 
+                    <div class="d-flex justify-content-center gap-2 mt-4">
+
+                        <a href="{{ route('login') }}" class="btn btn-primary">
+                            Iniciar sesión
+                        </a>
+
+                        @if (Route::has('register'))
+                            <a href="{{ route('register') }}" class="btn btn-success">
+                                Registrarse
+                            </a>
+                        @endif
+
+                    </div>
 
                 </div>
             </div>
