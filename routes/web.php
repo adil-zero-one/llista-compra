@@ -22,6 +22,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/producto/show/{id}', [ProductoController::class, 'show'])
         ->name('producto.show');
 
+    // Añadir un producto a una lista desde el catálogo
+    Route::post('/producto/{id}/add-lista', [ProductoController::class, 'addLista'])
+        ->name('producto.addLista');
+
     // Rutas de listas
     Route::get('/lista', [ListaController::class, 'index'])
         ->name('lista.index');

@@ -8,11 +8,3 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
-/* Mantener la paginación visible en la parte inferior */
-.paginacion-listas {
-    position: sticky;
-    bottom: 0;
-    padding: 12px 0;
-    background-color: white;
-    z-index: 10;
-}

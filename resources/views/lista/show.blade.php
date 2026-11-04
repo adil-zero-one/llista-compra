@@ -221,6 +221,53 @@
                 </div>
             </div>
         </div>
-    </div>
+        {{-- Paginación móvil --}}
+        <div class="d-flex d-md-none justify-content-center">
+            <ul class="pagination pagination-sm mb-0">
 
-@endsection
+                @if ($productosLista->onFirstPage())
+                    <li class="page-item disabled">
+                        <span class="page-link">«</span>
+                    </li>
+                @else
+                    <li class="page-item">
+                        <a class="page-link" href="{{ $productosLista->previousPageUrl() }}">«</a>
+                    </li>
+                @endif
+
+                @for ($pagina = max(1, $productosLista->currentPage() - 2); $pagina <= min($productosLista->lastPage(), $productosLista->currentPage() + 2); $pagina++)
+                    <li class="page-item {{ $pagina == $productosLista->currentPage() ? 'active' : '' }}">
+                        <a class="page-link" href="{{ $productosLista->url($pagina) }}">{{ $pagina }}</a>
+                    </li>
+                @endfor
+
+                @if ($productosLista->currentPage() + 2 < $productosLista->lastPage())
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="{{ $productosLista->url($productosLista->lastPage()) }}">
+                            {{ $productosLista->lastPage() }}
+                        </a>
+                    </li>
+                @endif
+
+                @if ($productosLista->hasMorePages())
+                    <li class="page-item">
+                        <a class="page-link" href="{{ $productosLista->nextPageUrl() }}">»</a>
+                    </li>
+                @else
+                    <li class="page-item disabled">
+                        <span class="page-link">»</span>
+                    </li>
+                @endif
+
+            </ul>
+        </div>
+
+        {{-- Paginación escritorio --}}
+        <div class="d-none d-md-flex justify-content-center">
+            {{ $productosLista->links() }}
+        </div>
+
+    @endsection

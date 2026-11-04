@@ -1,0 +1,28 @@
+/* Paginación fija en la parte inferior */
+.paginacion-fija {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 1050;
+
+    display: flex;
+    justify-content: center;
+
+    padding: 12px 8px;
+    background-color: #fff;
+    border-top: 1px solid #dee2e6;
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Eliminar márgenes innecesarios */
+.paginacion-fija nav,
+.paginacion-fija ul {
+    margin-bottom: 0;
+}
+
+/* Reservar espacio para los últimos productos */
+body {
+    padding-bottom: 85px;
+}

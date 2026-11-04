@@ -3,7 +3,7 @@
     <div class="container">
 
         <a class="navbar-brand" href="{{ route('home') }}" style="color: #777">
-            <span style="font-size: 15pt"></span>
+            <span style="font-size: 15pt">🛒</span>
             Lista de compra
         </a>
 

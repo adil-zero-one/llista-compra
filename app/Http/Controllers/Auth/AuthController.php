@@ -56,7 +56,7 @@ class AuthController extends Controller
         // Seguridad crea una nueva session id para el login (evita la fijación de sesión)
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended(route('home'));
     }
 
     public function register(Request $request): RedirectResponse
@@ -75,7 +75,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard');
+        return redirect()->route('home');
     }
 
     // ---- Logout

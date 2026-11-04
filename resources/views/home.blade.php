@@ -33,7 +33,7 @@
                                         Consulta y gestiona tus listas de la compra.
                                     </p>
 
-                                    <a href="{{ route('lista.index') }}" class="btn btn-success">
+                                    <a href="{{ route('lista.index', ['tipo' => 'propias']) }}" class="btn btn-success">
                                         Ver mis listas
                                     </a>
 
@@ -51,7 +51,7 @@
                                         Consulta las listas que otros usuarios han compartido contigo.
                                     </p>
 
-                                    <a href="{{ route('lista.compartidas') }}" class="btn btn-outline-success">
+                                    <a href="{{ route('lista.index', ['tipo' => 'compartidas']) }}" class="btn btn-success">
                                         Ver listas compartidas
                                     </a>
 
