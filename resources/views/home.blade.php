@@ -53,6 +53,9 @@
 
                                     <a href="{{ route('lista.index', ['tipo' => 'compartidas']) }}" class="btn btn-success">
                                         Ver listas compartidas
+                                    {{-- <a href="{{ route('lista.amigos') }}" class="btn btn-outline-success"> --}}
+                                    <a href="" class="btn btn-outline-success">
+                                        Ver listas de amigos
                                     </a>
 
                                 </div>
