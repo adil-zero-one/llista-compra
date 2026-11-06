@@ -4,13 +4,13 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Auth;
-
+use App\Http\Controllers\ProfileController;
 /*
-auth + las rutas del dashboard
+auth + las rutas del dashboard + perfil
+
 los pondre aqui en vez de web.php para evitar conflictos con la rama de ramon
 
-CARGAMOS ESTE FITXERO CON UNA LINEA AL FINAL DEL WEB.PHP
+CARGAMOS ESTE FITXERO CON UNA LINEA AL PRINCIPIO DEL ROUTES WEB.PHP
 
     require __DIR__.'/auth.php';
 
@@ -19,7 +19,10 @@ middlewares usado abajo: guest y auth uno para gente no logeada y para gente que
 
 // barra home / -> enviar gente a la ruta correcta segon logeados o no ? dashboard : login
 
+/* 
+YA ESTA DEFINIDA EN WEB.PHP
 Route::get('/', fn() => Auth::check() ? redirect()->route('dashboard') : redirect()->route('login'));
+ */
 
 // middleware para visitadores que no estan logeados
 // group -> crear un groupo con attributos compartidos
@@ -36,9 +39,15 @@ Route::middleware('guest')->group(function () {
     Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->name('auth.google.callback');
 });
 
-// para los usuarios logeados unicamente!
+// para los usuarios logeados unicamente (con sesion)!
 Route::middleware('auth')->group(function () {
+    // normal, logeado muestra el dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // rutas nuevas: modificar el perfil, tambien pasan por el middleware
+    Route::get('/perfil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/perfil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('perfil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 
     // Logout es POST (no GET) asi un enlace no te puede sacar del login
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
