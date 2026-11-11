@@ -49,7 +49,7 @@ class AuthController extends Controller
         // entonces si no usan el button de google este apartado les fallara
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
-                ->withErrors(['email' => 'Les credencials no són correctes.'])
+                ->withErrors(['email' => 'Las credenciales no son correctas.'])
                 ->onlyInput('email'); // deja el email escrito en el input, nnunca la contraseña
         }
 
@@ -62,14 +62,15 @@ class AuthController extends Controller
     public function register(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
+            // max:40 porque la columna users.name es string(40)
+            'name'     => ['required', 'string', 'max:40'],
             // unique:users => el email no se podra registrar dos veces.
             'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 
-        // The User model has 'password' => 'hashed' in its casts, so Laravel
-        // hashes it automatically. Never store plain-text passwords!
+        // el modelo User tiene 'password' => 'hashed' en los casts, asi que laravel
+        // la cifra solo. nunca guardes contraseñas en texto plano!
         $user = User::create($data);
 
         Auth::login($user);

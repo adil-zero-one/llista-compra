@@ -1,92 +1,68 @@
-@extends('layouts.app')
+@extends('layouts.master')
 
-@section('title', 'Les meves llistes')
+@section('titulo', 'Mi panel - Lista de la compra')
 
 @section('content')
 
-{{-- ============================ BARRA SUPERIOR ============================ --}}
-<header class="border-b border-slate-200 bg-white">
-    <div class="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
-        <div class="flex items-center gap-2 font-bold">
-            <span class="text-2xl">🛒</span> Llista de la compra
+    <div class="py-4">
+
+        {{-- CABECERA --}}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h1 class="h3 mb-1">Hola, {{ \Illuminate\Support\Str::before(auth()->user()->name, ' ') }}</h1>
+                <p class="text-muted mb-0">
+                    {{-- count() cuenta los elementos de la coleccion que nos manda el controlador segun si hay una lista o mas
+                    mostramos en plural o singular --}}
+                    {{ $misListas->count() }} {{ $misListas->count() === 1 ? 'lista propia' : 'listas propias' }}
+                    y {{ $listasCompartidas->count() }}
+                    {{ $listasCompartidas->count() === 1 ? 'compartida contigo' : 'compartidas contigo' }}.
+                </p>
+            </div>
+
+            <a href="{{ route('lista.create') }}" class="btn btn-success">
+                <i class="bi bi-plus-lg me-1"></i>Nueva lista
+            </a>
         </div>
 
-        <div class="flex items-center gap-3">
-            {{-- los usuarios de google tienen avatar; los de email/password ven una inicial --}}
-            @if (auth()->user()->avatar)
-                <img src="{{ auth()->user()->avatar }}" alt="" referrerpolicy="no-referrer"
-                     class="h-9 w-9 rounded-full object-cover">
-            @else
-                <div class="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 font-semibold text-emerald-700">
-                    {{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
-                </div>
-            @endif
+        {{-- LISTAS QUE HE CREADO YO  --}}
+        <section class="mb-5">
+            <h2 class="h5 mb-3">Mis listas</h2>
 
-            <span class="hidden text-sm sm:block">{{ auth()->user()->name }}</span>
+            {{-- @forelse = foreach + un bloque @empty para cuando no hay elementos --}}
+            <div class="row row-cols-1 row-cols-md-2 g-3">
+                @forelse ($misListas as $lista)
+                    @include('partials.list-card', ['lista' => $lista, 'compartida' => false])
+                @empty
+                    <div class="col-12">
+                        <div class="rounded-3 bg-white p-4 text-center" style="border: 2px dashed var(--bs-border-color);">
+                            <p class="mb-2">Todavía no has creado ninguna lista.</p>
+                            <a href="{{ route('lista.create') }}" class="btn btn-outline-success btn-sm">
+                                Crear mi primera lista
+                            </a>
+                        </div>
+                    </div>
+                @endforelse
+            </div>
+        </section>
 
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100">
-                    Tanca la sessió
-                </button>
-            </form>
-        </div>
+        {{-- LISTAS COMPARTIDAS CONMIGO --}}
+        <section>
+            <h2 class="h5 mb-3">Compartidas conmigo</h2>
+
+            <div class="row row-cols-1 row-cols-md-2 g-3">
+                @forelse ($listasCompartidas as $lista)
+                    @include('partials.list-card', ['lista' => $lista, 'compartida' => true])
+                @empty
+                    <div class="col-12">
+                        <div class="rounded-3 bg-white p-4 text-center text-muted"
+                            style="border: 2px dashed var(--bs-border-color);">
+                            Cuando alguien comparta una lista contigo, aparecerá aquí.
+                        </div>
+                    </div>
+                @endforelse
+            </div>
+        </section>
+
     </div>
-</header>
 
-<main class="mx-auto max-w-4xl px-4 py-8">
-
-    <h1 class="text-2xl font-bold">Hola, {{ \Illuminate\Support\Str::before(auth()->user()->name, ' ') }} 👋</h1>
-    <p class="mb-8 text-slate-500">Aquestes són les llistes a les quals tens accés.</p>
-
-    {{-- solo se ve mientras no existan las tablas de las listas (mira DashboardController) --}}
-    @unless ($listsReady)
-        <div class="mb-8 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
-            Les taules de llistes encara no existeixen. Quan es fusioni la branca del teu company,
-            les llistes apareixeran aquí.
-        </div>
-    @endunless
-
-    {{-- ====================== LISTAS QUE HE CREADO YO ====================== --}}
-    <section class="mb-10">
-        <div class="mb-3 flex items-center justify-between">
-            <h2 class="text-lg font-semibold">Les meves llistes</h2>
-
-            {{-- Route::has() evita un error si tu companero aun no ha definido esta ruta --}}
-            @if (Route::has('lists.create'))
-                <a href="{{ route('lists.create') }}"
-                   class="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700">
-                    + Nova llista
-                </a>
-            @endif
-        </div>
-
-        {{-- @forelse = foreach + un bloque @empty cuando la coleccion no tiene elementos --}}
-        <div class="grid gap-3 sm:grid-cols-2">
-            @forelse ($ownedLists as $list)
-                @include('partials.list-card', ['list' => $list, 'shared' => false])
-            @empty
-                <p class="col-span-full rounded-lg border border-dashed border-slate-300 p-6 text-center text-slate-400">
-                    Encara no has creat cap llista.
-                </p>
-            @endforelse
-        </div>
-    </section>
-
-    {{-- ====================== LISTAS COMPARTIDAS CONMIGO ====================== --}}
-    <section>
-        <h2 class="mb-3 text-lg font-semibold">Compartides amb mi</h2>
-
-        <div class="grid gap-3 sm:grid-cols-2">
-            @forelse ($sharedLists as $list)
-                @include('partials.list-card', ['list' => $list, 'shared' => true])
-            @empty
-                <p class="col-span-full rounded-lg border border-dashed border-slate-300 p-6 text-center text-slate-400">
-                    Ningú no t'ha compartit cap llista encara.
-                </p>
-            @endforelse
-        </div>
-    </section>
-
-</main>
 @endsection

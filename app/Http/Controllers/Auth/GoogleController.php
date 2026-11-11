@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Throwable;
 
@@ -58,7 +59,7 @@ class GoogleController extends Controller
             Log::warning('Google login failed: '.$e->getMessage());
 
             return redirect()->route('login')
-                ->withErrors(['email' => 'No s\'ha pogut iniciar la sessió amb Google. Torna-ho a provar.']);
+                ->withErrors(['email' => 'No se ha podido iniciar sesión con Google. Inténtalo de nuevo.']);
         }
 
         // google nos dice si ha verificado el email. solo nos fiamos del email
@@ -71,7 +72,7 @@ class GoogleController extends Controller
 
         if (! $googleUser->getEmail() || ! $emailIsVerified) {
             return redirect()->route('login')
-                ->withErrors(['email' => 'El teu compte de Google no té un correu verificat.']);
+                ->withErrors(['email' => 'Tu cuenta de Google no tiene un correo verificado.']);
         }
 
         $user = $this->findOrCreateUser($googleUser);
@@ -124,9 +125,12 @@ class GoogleController extends Controller
             return $user;
         }
 
-        // --- situacion C: usuario nuevo 
+        // --- situacion C: usuario nuevo
+        // Str::limit(..., 40, '') recorta el nombre a 40 caracteres SIN añadir "...",
+        // porque la columna users.name es string(40) y si el nombre de google es mas
+        // largo mysql daria el error "Data too long" y el login fallaria con un 500
         return User::create([
-            'name'              => $googleUser->getName() ?: $googleUser->getEmail(),
+            'name'              => Str::limit($googleUser->getName() ?: $googleUser->getEmail(), 40, ''),
             'email'             => $googleUser->getEmail(),
             'google_id'         => $googleUser->getId(),
             'avatar'            => $googleUser->getAvatar(),
