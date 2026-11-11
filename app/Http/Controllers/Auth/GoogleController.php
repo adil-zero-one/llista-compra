@@ -83,7 +83,7 @@ class GoogleController extends Controller
 
         // intended() lo manda a la pagina que queria originalmente (si el
         // middleware `auth` lo mando al login), y si no, al dashboard.
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended(route('home'));
     }
 
     /**

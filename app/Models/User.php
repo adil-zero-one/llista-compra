@@ -1,45 +1,35 @@
 <?php
 
-/*
-despues haz un merge
-el usuario default de laravel, partes nuevos que se han añadido estan amrcados con (NUEVO)
-*/
-
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
-/* use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden; */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-/* #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])] */
+/*
+| el usuario por defecto de laravel + lo nuevo para google (google_id, avatar)
+| + las relaciones con las listas.
+*/
 class User extends Authenticatable
 {
-    public function listas()
-    {
-        return $this->hasMany(Lista::class);
-    }
-
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     /*
-        columnas que pueden ser asgnados masivamente USER::CREATE([--]) / update..
-        todo lo que no esta asignado aqui se ignora silencionamente con el create() o update()
+     * columnas que se pueden asignar en masa: User::create([...]) / $user->update([...])
+     * todo lo que no este aqui se ignora en silencio.
      */
     protected $fillable = [
         'name',
         'email',
         'password',
-        'google_id',          // [NUEVO
-        'avatar',             // NUEVO
-        'email_verified_at',  // NUEVO lo ponemos cuando google verifica el email
+        'google_id',          // id unico que google da a la cuenta
+        'avatar',             // url de la foto de google
+        'email_verified_at',  // lo ponemos cuando google verifica el email
     ];
 
     /*
@@ -54,32 +44,33 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            // 'hashed' => convertiendo una contraseña y la guardamos a bcrypt hash
-            'password'=> 'hashed',
+            // 'hashed' => al asignar una contraseña se guarda cifrada (bcrypt) automaticamente
+            'password' => 'hashed',
         ];
     }
 
     // -------------------------------------------
-    // nuevo: relaciones con la llista de coompra
+    // relaciones con las listas de la compra
     // -------------------------------------------
 
     /**
-     * llista este usuario ha creado entonces le partenece
-     * un usuario -> muchas listas FK: shopping_lists.owner_id
+     * listas que este usuario ha CREADO (es el dueño).
+     * un usuario -> muchas listas. FK: listas.user_id
      */
-    public function ownedLists(): HasMany
+    public function listas(): HasMany
     {
-        return $this->hasMany(ShoppingList::class, 'owner_id');
+        return $this->hasMany(Lista::class);
     }
 
     /**
-     * llistas otros usuarios han compartido con este usuario
-     * Many-to-many desde la tabla pivot "shopping_list_user"
-     * (columnas: shopping_list_id, user_id).
+     * listas que OTROS usuarios han compartido con este usuario.
+     * muchos a muchos a traves de la tabla pivote `lista_usuario`,
+     * que ademas guarda el permiso: 'ver' o 'editar'.
      */
-    public function sharedLists(): BelongsToMany
+    public function listasCompartidas(): BelongsToMany
     {
-        return $this->belongsToMany(ShoppingList::class, 'shopping_list_user')
+        return $this->belongsToMany(Lista::class, 'lista_usuario')
+            ->withPivot('permiso')
             ->withTimestamps();
     }
 }
