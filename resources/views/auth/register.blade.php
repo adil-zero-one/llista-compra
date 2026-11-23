@@ -1,6 +1,7 @@
 @extends('layouts.master')
 
 @section('titulo', 'Crear cuenta - Lista de la compra')
+@section('errores_inline', '1')
 
 @section('content')
     <div class="row justify-content-center py-5">
@@ -9,7 +10,7 @@
                 <div class="card-body p-4">
 
                     <div class="text-center mb-4">
-                        <div class="fs-1">🛒</div>
+                        <img src="{{ asset('img/logo-mark.svg') }}" alt="" width="56" height="56">
                         <h1 class="h4 mt-2">Crear cuenta</h1>
                     </div>
 

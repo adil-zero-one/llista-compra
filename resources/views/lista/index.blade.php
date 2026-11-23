@@ -1,236 +1,125 @@
 @extends('layouts.master')
 
-@section('titulo', 'Ver listas')
+@section('titulo', 'Mis listas - Lista de la compra')
 
+{{--
+    variables que manda ListaController@index:
+      $arrayListas : listas paginadas (ya filtradas, buscadas y ordenadas)
+      $tipo        : 'todas' | 'propias' | 'compartidas'   (pestaña activa)
+      $q           : texto buscado
+      $orden       : 'recientes' | 'antiguas' | 'nombre'
+      $totales     : ['todas' => n, 'propias' => n, 'compartidas' => n]  (numeros de las pestañas)
+--}}
 @section('content')
 
-    <div class="container mt-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <h1 class="h3 mb-0">Mis listas</h1>
+        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalNuevaLista">
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nueva lista
+        </button>
+    </div>
 
-        <h4>Mis listas y listas compartidas</h4>
+    {{-- ============ PESTAÑAS: Todas / Mías / Compartidas ============ --}}
+    @php
+        $pestanas = [
+            'todas' => 'Todas',
+            'propias' => 'Mías',
+            'compartidas' => 'Compartidas conmigo',
+        ];
+        // al cambiar de pestaña conservamos la busqueda y el orden (array_filter quita los valores vacios)
+        $conservar = array_filter(['q' => $q, 'orden' => $orden !== 'recientes' ? $orden : null]);
+    @endphp
 
-        {{-- Mensaje de confirmación --}}
-        @if (session('success'))
-            <div class="alert alert-success">
-                {{ session('success') }}
-            </div>
-        @endif
+    <nav aria-label="Tipo de lista">
+        <ul class="nav nav-pills mb-3 gap-1">
+            @foreach ($pestanas as $clave => $texto)
+                <li class="nav-item">
+                    <a class="nav-link {{ $tipo === $clave ? 'active' : '' }}"
+                        href="{{ route('lista.index', array_merge(['tipo' => $clave], $conservar)) }}"
+                        @if ($tipo === $clave) aria-current="page" @endif>
+                        {{ $texto }}
+                        <span class="badge {{ $tipo === $clave ? 'text-bg-light' : 'text-bg-secondary' }} ms-1">{{ $totales[$clave] }}</span>
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+    </nav>
 
-        {{-- Filtro de listas --}}
-        <form action="{{ route('lista.index') }}" method="GET" class="mb-3">
+    {{-- ============ BUSCADOR + ORDEN ============ --}}
+    <form method="GET" action="{{ route('lista.index') }}" role="search" class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            {{-- mantenemos la pestaña elegida al buscar --}}
+            <input type="hidden" name="tipo" value="{{ $tipo }}">
 
-            <div class="row align-items-end">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md">
+                    <label for="q" class="form-label mb-1">Buscar por nombre</label>
+                    <div class="input-group">
+                        <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
+                        <input id="q" type="search" name="q" value="{{ $q }}" class="form-control"
+                            placeholder="Ej.: semanal">
+                    </div>
+                </div>
 
-                <div class="col-12 col-md-4">
-                    <label for="tipo" class="form-label">Mostrar listas</label>
-
-                    <select name="tipo" id="tipo" class="form-select">
-                        <option value="todas" {{ $tipo == 'todas' ? 'selected' : '' }}>
-                            Todas las listas
-                        </option>
-
-                        <option value="propias" {{ $tipo == 'propias' ? 'selected' : '' }}>
-                            Mis listas
-                        </option>
-
-                        <option value="compartidas" {{ $tipo == 'compartidas' ? 'selected' : '' }}>
-                            Listas compartidas
-                        </option>
+                <div class="col-8 col-md-3">
+                    <label for="orden" class="form-label mb-1">Ordenar por</label>
+                    <select id="orden" name="orden" class="form-select">
+                        <option value="recientes" @selected($orden === 'recientes')>Más recientes</option>
+                        <option value="antiguas" @selected($orden === 'antiguas')>Más antiguas</option>
+                        <option value="nombre" @selected($orden === 'nombre')>Nombre (A-Z)</option>
                     </select>
                 </div>
 
-                <div class="col-12 col-md-2 mt-2">
-                    <button type="submit" class="btn btn-primary w-100">
-                        Filtrar
-                    </button>
+                <div class="col-4 col-md-auto">
+                    <button type="submit" class="btn btn-success w-100">Aplicar</button>
                 </div>
-
-                <div class="col-12 col-md-2 mt-2 ms-auto">
-                    <a href="{{ route('lista.create') }}" class="btn btn-success w-100">
-                        Crear lista
-                    </a>
-                </div>
-
             </div>
+        </div>
+    </form>
 
-        </form>
+    {{-- ============ RESULTADOS ============ --}}
+    @if ($arrayListas->isEmpty())
 
-        @if ($arrayListas->isEmpty())
+        <div class="vacio text-center p-5">
+            <i class="bi bi-card-checklist fs-1 text-success" aria-hidden="true"></i>
 
-            <div class="alert alert-info">
-                No hay listas disponibles.
-            </div>
-        @else
-            {{-- Tabla para tablet y escritorio --}}
-            <div class="table-responsive d-none d-md-block">
+            @if ($q !== '')
+                <p class="fw-medium mb-1">No hay listas que coincidan con «{{ $q }}»</p>
+                <a href="{{ route('lista.index', ['tipo' => $tipo]) }}" class="btn btn-outline-success btn-sm mt-2">Quitar la búsqueda</a>
+            @elseif ($tipo === 'compartidas')
+                <p class="fw-medium mb-1">Nadie ha compartido ninguna lista contigo todavía</p>
+                <p class="text-body-secondary mb-0">Cuando lo hagan, aparecerá aquí.</p>
+            @else
+                <p class="fw-medium mb-1">Todavía no tienes ninguna lista</p>
+                <button type="button" class="btn btn-success mt-2" data-bs-toggle="modal" data-bs-target="#modalNuevaLista">
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Crear mi primera lista
+                </button>
+            @endif
+        </div>
 
-                <table class="table table-primary table-striped border-light shadow border-0">
+    @else
 
-                    <thead class="text-center border border-black">
-                        <tr>
-                            <th scope="col">#</th>
-                            <th scope="col">Nombre</th>
-                            <th scope="col">Tipo</th>
-                            <th scope="col">Acciones</th>
-                        </tr>
-                    </thead>
+        {{-- aria-live="polite": el lector de pantalla anuncia el resultado cuando cambia --}}
+        <p class="text-body-secondary small mb-3" aria-live="polite">
+            Mostrando {{ $arrayListas->firstItem() }}-{{ $arrayListas->lastItem() }} de {{ $arrayListas->total() }}
+            {{ $arrayListas->total() === 1 ? 'lista' : 'listas' }}
+        </p>
 
-                    <tbody class="text-center table-group-divider">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+            @foreach ($arrayListas as $lista)
+                @include('partials.list-card', [
+                    'lista' => $lista,
+                    // si el propietario NO soy yo, es una lista compartida conmigo
+                    'compartida' => $lista->user_id != Auth::id(),
+                    'acciones' => true,
+                ])
+            @endforeach
+        </div>
 
-                        @foreach ($arrayListas as $lista)
-                            <tr>
-                                <td>{{ $lista->id }}</td>
+        <div class="d-flex justify-content-center mt-4">
+            {{ $arrayListas->links() }}
+        </div>
 
-                                <td>{{ $lista->nombre }}</td>
-
-                                <td>
-                                    @if ($lista->user_id == Auth::id())
-                                        <span class="badge bg-success">Mi lista</span>
-                                    @else
-                                        <span class="badge bg-info text-dark">
-                                            Compartida por {{ $lista->user->name }}
-                                        </span>
-                                    @endif
-                                </td>
-
-                                <td>
-                                    <a href="{{ route('lista.show', $lista->id) }}" class="btn btn-primary btn-sm">
-                                        Visualizar
-                                    </a>
-
-                                    @if ($lista->user_id == Auth::id())
-                                        <a href="{{ route('lista.edit', $lista->id) }}" class="btn btn-warning btn-sm">
-                                            Modificar
-                                        </a>
-
-                                        <form action="{{ route('lista.destroy', $lista->id) }}" method="POST"
-                                            class="d-inline"
-                                            onsubmit="return confirm('¿Estás seguro de que quieres eliminar esta lista?');">
-
-                                            @csrf
-                                            @method('DELETE')
-
-                                            <button type="submit" class="btn btn-danger btn-sm">
-                                                Eliminar
-                                            </button>
-
-                                        </form>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-            {{-- Tarjetas para móviles --}}
-            <div class="d-md-none">
-
-                @foreach ($arrayListas as $lista)
-                    <div class="card shadow-sm mb-3">
-
-                        <div class="card-body">
-
-                            <h5 class="card-title">
-                                #{{ $lista->id }} - {{ $lista->nombre }}
-                            </h5>
-
-                            <p class="card-text">
-                                @if ($lista->user_id == Auth::id())
-                                    <span class="badge bg-success">Mi lista</span>
-                                @else
-                                    <span class="badge bg-info text-dark">
-                                        Compartida por {{ $lista->user->name }}
-                                    </span>
-                                @endif
-                            </p>
-
-                            <div class="d-grid gap-2">
-
-                                <a href="{{ route('lista.show', $lista->id) }}" class="btn btn-primary">
-                                    Visualizar
-                                </a>
-
-                                @if ($lista->user_id == Auth::id())
-                                    <a href="{{ route('lista.edit', $lista->id) }}" class="btn btn-warning">
-                                        Modificar
-                                    </a>
-
-                                    <form action="{{ route('lista.destroy', $lista->id) }}" method="POST"
-                                        onsubmit="return confirm('¿Estás seguro de que quieres eliminar esta lista?');">
-
-                                        @csrf
-                                        @method('DELETE')
-
-                                        <button type="submit" class="btn btn-danger w-100">
-                                            Eliminar
-                                        </button>
-
-                                    </form>
-                                @endif
-
-                            </div>
-
-                        </div>
-
-                    </div>
-                @endforeach
-
-            </div>
-
-            {{-- Paginación móvil --}}
-            <div class="d-flex d-md-none justify-content-center">
-                <ul class="pagination pagination-sm">
-
-                    @if ($arrayListas->onFirstPage())
-                        <li class="page-item disabled">
-                            <span class="page-link">«</span>
-                        </li>
-                    @else
-                        <li class="page-item">
-                            <a class="page-link" href="{{ $arrayListas->previousPageUrl() }}">«</a>
-                        </li>
-                    @endif
-
-                    @for ($pagina = max(1, $arrayListas->currentPage() - 2); $pagina <= min($arrayListas->lastPage(), $arrayListas->currentPage() + 2); $pagina++)
-                        <li class="page-item {{ $pagina == $arrayListas->currentPage() ? 'active' : '' }}">
-                            <a class="page-link" href="{{ $arrayListas->url($pagina) }}">{{ $pagina }}</a>
-                        </li>
-                    @endfor
-
-                    @if ($arrayListas->currentPage() + 2 < $arrayListas->lastPage())
-                        <li class="page-item disabled">
-                            <span class="page-link">...</span>
-                        </li>
-                        <li class="page-item">
-                            <a class="page-link" href="{{ $arrayListas->url($arrayListas->lastPage()) }}">
-                                {{ $arrayListas->lastPage() }}
-                            </a>
-                        </li>
-                    @endif
-
-                    @if ($arrayListas->hasMorePages())
-                        <li class="page-item">
-                            <a class="page-link" href="{{ $arrayListas->nextPageUrl() }}">»</a>
-                        </li>
-                    @else
-                        <li class="page-item disabled">
-                            <span class="page-link">»</span>
-                        </li>
-                    @endif
-
-                </ul>
-            </div>
-
-            {{-- Paginación escritorio --}}
-            <div class="d-none d-md-flex justify-content-center">
-                {{ $arrayListas->links() }}
-            </div>
-
-        @endif
-
-    </div>
+    @endif
 
 @endsection

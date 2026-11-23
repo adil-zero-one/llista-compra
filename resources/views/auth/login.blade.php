@@ -3,6 +3,7 @@ en vez de layouts.app la antigua de pruebas --}}
 @extends('layouts.master')
 
 @section('titulo', 'Iniciar sesión - Lista de la compra')
+@section('errores_inline', '1')
 
 @section('content')
     <div class="row justify-content-center py-5">
@@ -11,7 +12,7 @@ en vez de layouts.app la antigua de pruebas --}}
                 <div class="card-body p-4">
 
                     <div class="text-center mb-4">
-                        <div class="fs-1">🛒</div>
+                        <img src="{{ asset('img/logo-mark.svg') }}" alt="" width="56" height="56">
                         <h1 class="h4 mt-2">Iniciar sesión</h1>
                         <p class="text-muted small mb-0">Entra para ver tus listas</p>
                     </div>

@@ -1,77 +1,68 @@
 @extends('layouts.master')
 
-@section('titulo', 'Compartir lista')
+@section('titulo', 'Compartir lista - Lista de la compra')
 
+{{-- los errores (email no registrado, ya compartida...) salen en el resumen de arriba (partials/flash) --}}
 @section('content')
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
 
-    <div class="container mt-4">
-        <div class="row justify-content-center">
-            <div class="col-md-6">
+            <nav aria-label="Ruta de navegación">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ route('lista.index') }}" class="link-success">Mis listas</a></li>
+                    <li class="breadcrumb-item"><a href="{{ route('lista.show', $lista->id) }}" class="link-success">{{ $lista->nombre }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Compartir</li>
+                </ol>
+            </nav>
 
-                <div class="card shadow border-0">
-                    <div class="card-body">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h1 class="h4 mb-1">Compartir «{{ $lista->nombre }}»</h1>
+                    <p class="text-body-secondary mb-4">La otra persona tiene que estar registrada con ese correo.</p>
 
-                        <h4 class="mb-4">Compartir lista: {{ $lista->nombre }}</h4>
+                    <form action="{{ route('lista.compartir', $lista->id) }}" method="POST">
+                        @csrf
 
-                        @if ($errors->any())
-                            <div class="alert alert-danger">
-                                <ul class="mb-0">
-                                    @foreach ($errors->all() as $error)
-                                        <li>{{ $error }}</li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                        @endif
+                        <div class="mb-4">
+                            <label for="email" class="form-label">Correo electrónico</label>
+                            <input id="email" name="email" type="email" required autofocus autocomplete="off"
+                                placeholder="usuario@correo.com" value="{{ old('email') }}"
+                                class="form-control @error('email') is-invalid @enderror">
+                        </div>
 
-                        <form action="{{ route('lista.compartir', $lista->id) }}" method="POST">
-                            @csrf
+                        {{-- radios en vez de un desplegable: se ven las dos opciones y su explicacion de un vistazo --}}
+                        <fieldset class="mb-4">
+                            <legend class="form-label fs-6">¿Qué puede hacer?</legend>
 
-                            <div class="mb-3">
-                                <label for="email" class="form-label">
-                                    Correo electrónico
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="permiso" id="permiso-ver" value="ver"
+                                    {{ old('permiso', 'ver') === 'ver' ? 'checked' : '' }}>
+                                <label class="form-check-label" for="permiso-ver">
+                                    <span class="fw-medium">Solo ver</span>
+                                    <span class="d-block small text-body-secondary">Puede consultar la lista, pero no cambiarla.</span>
                                 </label>
-
-                                <input
-                                    type="email"
-                                    name="email"
-                                    id="email"
-                                    class="form-control"
-                                    placeholder="usuario@correo.com"
-                                    value="{{ old('email') }}"
-                                    required>
                             </div>
 
-                            <div class="mb-3">
-                                <label for="permiso" class="form-label">
-                                    Permiso
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="permiso" id="permiso-editar" value="editar"
+                                    {{ old('permiso') === 'editar' ? 'checked' : '' }}>
+                                <label class="form-check-label" for="permiso-editar">
+                                    <span class="fw-medium">Ver y editar</span>
+                                    <span class="d-block small text-body-secondary">Puede añadir y quitar productos y marcarlos como completados.</span>
                                 </label>
-
-                                <select name="permiso" id="permiso" class="form-select" required>
-                                    <option value="ver" {{ old('permiso', 'ver') == 'ver' ? 'selected' : '' }}>
-                                        Solo visualizar
-                                    </option>
-
-                                    <option value="editar" {{ old('permiso') == 'editar' ? 'selected' : '' }}>
-                                        Visualizar y editar
-                                    </option>
-                                </select>
                             </div>
+                        </fieldset>
 
-                            <button type="submit" class="btn btn-primary">
-                                Compartir lista
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-people me-1" aria-hidden="true"></i>Compartir lista
                             </button>
-
-                            <a href="{{ route('lista.show', $lista->id) }}" class="btn btn-secondary">
-                                Volver
-                            </a>
-
-                        </form>
-
-                    </div>
+                            <a href="{{ route('lista.show', $lista->id) }}" class="btn btn-outline-secondary">Cancelar</a>
+                            <a href="{{ route('lista.compartidos', $lista->id) }}" class="btn btn-link link-success ms-md-auto">Ver quién tiene acceso</a>
+                        </div>
+                    </form>
                 </div>
-
             </div>
         </div>
     </div>
-
 @endsection

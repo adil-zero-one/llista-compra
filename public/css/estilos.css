@@ -1,28 +1,118 @@
-/* Paginación fija en la parte inferior */
-.paginacion-fija {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    z-index: 1050;
+/* 
+   estilos.css solo unos pequeños retoques sobre Bootstrap 5 (todo lo demas es Bootstrap)
+    */
 
-    display: flex;
+/*  ACCESIBILIDAD  */
+
+/* enlace "Saltar al contenido": invisible hasta que se enfoca con el teclado (Tab) */
+.skip-link {
+    position: absolute;
+    left: .75rem;
+    top: -4rem;
+    z-index: 2000;
+    padding: .5rem 1rem;
+    background: #198754;
+    color: #fff;
+    border-radius: .375rem;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.skip-link:focus {
+    top: .75rem;
+    color: #fff;
+}
+
+/* contorno de foco bien visible para quien navega con teclado (solo con el teclado, no con el raton) */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+    outline: 3px solid #0d6efd;
+    outline-offset: 2px;
+}
+
+/* al saltar a <main> no hace falta dibujar el contorno */
+main:focus {
+    outline: none;
+}
+
+/* TARJETAS DE LISTA */
+
+.lista-card {
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.lista-card:hover,
+.lista-card:focus-within {
+    transform: translateY(-2px);
+    box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .12) !important;
+}
+
+/* quien prefiere menos movimiento en el sistema: sin animaciones */
+@media (prefers-reduced-motion: reduce) {
+    .lista-card {
+        transition: none;
+    }
+
+    .lista-card:hover,
+    .lista-card:focus-within {
+        transform: none;
+    }
+}
+
+/*  ESTADO VACIO (cuadro punteado) */
+
+.vacio {
+    background: #fff;
+    border: 2px dashed var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+}
+
+/* ∫ PRODUCTOS DE UNA LISTA  */
+
+/* producto completado: tachado y en gris (ademas lleva el texto oculto "(completado)" para lectores de pantalla) */
+.item-hecho .item-nombre {
+    text-decoration: line-through;
+    color: var(--bs-secondary-color);
+}
+
+/* boton redondo de marcar/desmarcar */
+.btn-check-item {
+    width: 2.5rem;
+    height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
-
-    padding: 12px 8px;
-    background-color: #fff;
-    border-top: 1px solid #dee2e6;
-    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
+    font-size: 1.6rem;
+    line-height: 1;
+    border-radius: 50%;
 }
 
-/* Eliminar márgenes innecesarios */
-.paginacion-fija nav,
-.paginacion-fija ul {
-    margin-bottom: 0;
+/*  PORTADA  */
+
+.hero-ilustracion {
+    background: #fff;
+    border-radius: 1.25rem;
+    box-shadow: 0 1rem 2.5rem rgba(25, 135, 84, .18);
+    transform: rotate(1.5deg);
 }
 
-/* Reservar espacio para los últimos productos */
-body {
-    padding-bottom: 85px;
+@media (prefers-reduced-motion: reduce) {
+    .hero-ilustracion {
+        transform: none;
+    }
+}
+
+.paso-numero {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: #198754;
+    color: #fff;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }

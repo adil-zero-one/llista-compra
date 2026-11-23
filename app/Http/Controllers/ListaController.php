@@ -4,11 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Lista;
 use App\Models\Producto;
-use App\Models\Categoria;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\User;
-use Illuminate\Support\Facades\DB;
 
 class ListaController extends Controller
 {
@@ -16,54 +14,94 @@ class ListaController extends Controller
     // CRUD DE LISTAS
     // ==========================================
 
-    // Mostrar las listas propias y compartidas
+    /*
+     * Conteos que se añaden a cada lista SIN hacer una consulta por lista (withCount) asi no cargamos el view:
+     *   productos_count -> cuántos productos tiene
+     *   completados_count -> cuántos están marcados como completados
+     * (la columna `completado` vive en la tabla pivote listas_productos)
+     */
+    private function conteos(): array
+    {
+        return [
+            'productos',
+            'productos as completados_count' => function ($query) {
+                $query->where('listas_productos.completado', true);
+            },
+        ];
+    }
+
+    // Mostrar las listas propias y compartidas (con filtro, búsqueda y orden)
     public function index(Request $request)
     {
-        // Obtener el filtro seleccionado
+        $userId = Auth::id();
+
+        // parámetros de la URL (?tipo=...&q=...&orden=...), validados contra una lista blanca
         $tipo = $request->query('tipo', 'todas');
-
-        // Obtener los identificadores de las listas propias
-        $listasPropias = Lista::where('user_id', Auth::id())
-            ->pluck('id');
-
-        $listasCompartidas = User::find(Auth::id())
-            ->listasCompartidas()
-            ->pluck('listas.id');
-
-        // Seleccionar las listas según el filtro
-        if ($tipo == 'propias') {
-            $ids = $listasPropias;
-        } elseif ($tipo == 'compartidas') {
-            $ids = $listasCompartidas;
-        } else {
-            // Unir los identificadores propios y compartidos
-            // Crear un array vacío para guardar los identificadores
-            $ids = [];
-
-            // Añadir los identificadores de las listas propias
-            foreach ($listasPropias as $id) {
-                $ids[] = $id;
-            }
-
-            // Añadir los identificadores de las listas compartidas
-            foreach ($listasCompartidas as $id) {
-                // Comprobar que el identificador no esté ya añadido
-                if (!in_array($id, $ids)) {
-                    $ids[] = $id;
-                }
-            }
+        if (!in_array($tipo, ['todas', 'propias', 'compartidas'], true)) {
+            $tipo = 'todas';
         }
 
-        // Obtener las listas y paginar los resultados
-        $listas = Lista::with('user')
-            ->whereIn('id', $ids)
-            ->orderBy('id', 'desc')
-            ->paginate(10)
-            ->withQueryString();
+        $q = trim((string) $request->query('q', ''));
+
+        $orden = $request->query('orden', 'recientes');
+        if (!in_array($orden, ['recientes', 'antiguas', 'nombre'], true)) {
+            $orden = 'recientes';
+        }
+
+        // condición "esta lista me la han compartido a mí"
+        $compartidaConmigo = function ($query) use ($userId) {
+            $query->where('users.id', $userId);
+        };
+
+        // totales para los números de las pestañas
+        $totales = [
+            'propias' => Lista::where('user_id', $userId)->count(),
+            'compartidas' => Lista::whereHas('usuariosCompartidos', $compartidaConmigo)->count(),
+        ];
+        $totales['todas'] = $totales['propias'] + $totales['compartidas'];
+
+        // consulta principal
+        $consulta = Lista::query()
+            ->with([
+                'user',
+                // solo MI fila de la tabla pivote, para saber mi permiso (ver / editar)
+                'usuariosCompartidos' => $compartidaConmigo,
+            ])
+            ->withCount($this->conteos());
+
+        if ($tipo === 'propias') {
+            $consulta->where('user_id', $userId);
+        } elseif ($tipo === 'compartidas') {
+            $consulta->whereHas('usuariosCompartidos', $compartidaConmigo);
+        } else {
+            // agrupamos el OR dentro de un where(function) para que no rompa los demás filtros
+            $consulta->where(function ($query) use ($userId, $compartidaConmigo) {
+                $query->where('user_id', $userId)
+                    ->orWhereHas('usuariosCompartidos', $compartidaConmigo);
+            });
+        }
+
+        if ($q !== '') {
+            /* consulta baase datos where like %elquebuscas% */
+            $consulta->where('nombre', 'like', '%' . $q . '%');
+        }
+
+        if ($orden === 'nombre') {
+            $consulta->orderBy('nombre');
+        } elseif ($orden === 'antiguas') {
+            $consulta->orderBy('id', 'asc');
+        } else {
+            $consulta->orderBy('id', 'desc');
+        }
+
+        $listas = $consulta->paginate(9)->withQueryString();
 
         return view('lista.index', [
             'arrayListas' => $listas,
-            'tipo' => $tipo
+            'tipo' => $tipo,
+            'q' => $q,
+            'orden' => $orden,
+            'totales' => $totales,
         ]);
     }
 
@@ -76,131 +114,138 @@ class ListaController extends Controller
     // Guardar una nueva lista
     public function store(Request $request)
     {
+        // max:40 = el tamaño de la columna listas.nombre (antes decía 20 y el resto de la columna se desperdiciaba)
         $validated = $request->validate(
+            ['nombre' => ['required', 'string', 'max:40']],
             [
-                'nombre' => 'required|string|max:20',
-            ],
-            [],
-            [
-                'nombre' => 'Nombre',
+                'nombre.required' => 'Escribe un nombre para la lista.',
+                'nombre.max' => 'El nombre no puede tener más de :max caracteres.',
             ]
         );
 
-        $lista = new Lista;
-        $lista->nombre = $validated['nombre'];
-        $lista->user_id = Auth::id();
-        $lista->save();
+        $lista = Lista::create([
+            'nombre' => $validated['nombre'],
+            'user_id' => Auth::id(),
+        ]);
 
-        return redirect()->route('lista.index')
-            ->with('success', 'Lista creada con éxito.');
+        // Vamos directamente a la lista nueva: lo siguiente que quiere el usuario es añadir productos
+        return redirect()->route('lista.show', $lista->id)
+            ->with('success', 'Lista «' . $lista->nombre . '» creada. Ya puedes añadir productos.');
     }
 
-    // Mostrar una lista y sus productos disponibles
+    // Mostrar una lista con sus productos
     public function show(Request $request, string $id)
     {
-        // Obtener la lista y comprobar que el usuario tiene acceso
+        // 404 si la lista no existe o no tienes acceso
         $lista = $this->obtenerListaAccesible($id);
 
-        // Obtener los productos incluidos en la lista y paginarlos
-        $productosLista = $lista->productos()
-            ->paginate(10)
-            ->withQueryString();
-
-        // Obtener todas las categorías
-        $categorias = Categoria::all();
-
-        // Obtener la categoría seleccionada
-        $categoriaId = $request->query('categoria_id');
-
-        // Preparar la consulta de productos disponibles
-        $productos = Producto::query();
-
-        // Filtrar por categoría si se ha seleccionado una
-        if ($categoriaId) {
-            $productos->where('categoria_id', $categoriaId);
-        } else {
-            // Si no hay categoría seleccionada, no mostrar productos
-            $productos->whereNull('id');
-        }
-
-        // Obtener los identificadores de los productos de la lista
-        $productosEnLista = $lista->productos()
-            ->pluck('productos.id');
-
-        // Excluir los productos que ya están en la lista
-        $productos->whereNotIn('id', $productosEnLista);
-
-        // Obtener los productos disponibles
-        $productos = $productos->get();
-
-        // Comprobar si el usuario es el propietario
         $esPropietario = $lista->user_id == Auth::id();
 
-        // Comprobar si el usuario compartido tiene permiso de edición
-        $usuarioCompartido = $lista->usuariosCompartidos()
-            ->where('users.id', Auth::id())
-            ->first();
-
-        $tienePermisoEditar = false;
-
-        if ($usuarioCompartido && $usuarioCompartido->pivot->permiso == 'editar') {
-            $tienePermisoEditar = true;
+        // permiso del usuario compartido ('ver' / 'editar'); null si es el propietario
+        $permiso = null;
+        if (!$esPropietario) {
+            $filaCompartida = $lista->usuariosCompartidos()
+                ->where('users.id', Auth::id())
+                ->first();
+            $permiso = $filaCompartida ? $filaCompartida->pivot->permiso : 'ver';
         }
 
-        // Determinar si puede editar
-        $puedeEditar = $esPropietario || $tienePermisoEditar;
+        $puedeEditar = $esPropietario || $permiso === 'editar';
+
+        // --- filtro de estado (?estado=pendientes|completados)
+        $estado = $request->query('estado', 'todos');
+        if (!in_array($estado, ['todos', 'pendientes', 'completados'], true)) {
+            $estado = 'todos';
+        }
+
+        $total = $lista->productos()->count();
+        $completados = $lista->productos()->wherePivot('completado', true)->count();
+
+        // OJO: sin ->when(): dentro de un when() el objeto es el Builder y wherePivot() solo existe en la relación
+        $consulta = $lista->productos()->with('categoria');
+
+        if ($estado === 'pendientes') {
+            $consulta->wherePivot('completado', false);
+        } elseif ($estado === 'completados') {
+            $consulta->wherePivot('completado', true);
+        }
+
+        // los pendientes primero, luego los completados; dentro de cada grupo, por nombre
+        $items = $consulta
+            ->orderBy('listas_productos.completado')
+            ->orderBy('productos.nombre')
+            ->paginate(15)
+            ->withQueryString();
+
+        // Productos que se pueden añadir (los que aún no están en la lista), agrupados por categoría
+        $disponibles = collect();
+        if ($puedeEditar) {
+            $enLista = $lista->productos()->pluck('productos.id');
+
+            $disponibles = Producto::with('categoria')
+                ->whereNotIn('id', $enLista)
+                ->orderBy('nombre')
+                ->get()
+                ->groupBy(function ($producto) {
+                    return $producto->categoria ? $producto->categoria->nombre : 'Sin categoría';
+                })
+                ->sortKeys();
+        }
 
         return view('lista.show', [
             'lista' => $lista,
-            'categorias' => $categorias,
-            'productos' => $productos,
-            'productosLista' => $productosLista,
+            'items' => $items,
+            'total' => $total,
+            'completados' => $completados,
+            'estado' => $estado,
+            'disponibles' => $disponibles,
+            'esPropietario' => $esPropietario,
+            'permiso' => $permiso,
             'puedeEditar' => $puedeEditar,
-            'categoriaId' => $categoriaId
+            // a cuántas personas ha compartido el propietario esta lista (para el aviso de la cabecera)
+            'numCompartidos' => $esPropietario ? $lista->usuariosCompartidos()->count() : 0,
         ]);
     }
 
-    // Mostrar el formulario para editar una lista
+    // Mostrar el formulario para editar una lista (solo el propietario)
     public function edit(string $id)
     {
-        $lista = $this->obtenerListaEditable($id);
+        $lista = $this->obtenerListaPropia($id);
 
-        return view('lista.edit', [
-            'lista' => $lista,
-            'id' => $id
-        ]);
+        return view('lista.edit', ['lista' => $lista]);
     }
 
-    // Actualizar una lista
+    // Actualizar una lista (solo el propietario)
     public function update(Request $request, string $id)
     {
-        $request->validate(
+        $lista = $this->obtenerListaPropia($id);
+
+        $validated = $request->validate(
+            ['nombre' => ['required', 'string', 'max:40']],
             [
-                'nombre' => 'required|string|max:20',
-            ],
-            [],
-            [
-                'nombre' => 'Nombre',
+                'nombre.required' => 'Escribe un nombre para la lista.',
+                'nombre.max' => 'El nombre no puede tener más de :max caracteres.',
             ]
         );
 
-        $lista = $this->obtenerListaEditable($id);
-
-        $lista->nombre = $request->nombre;
+        $lista->nombre = $validated['nombre'];
         $lista->save();
 
-        return redirect()->route('lista.index')
-            ->with('success', 'Lista editada con éxito.');
+        return redirect()->route('lista.show', $lista->id)
+            ->with('success', 'Nombre de la lista actualizado.');
     }
 
-    // Eliminar una lista
+    // Eliminar una lista (solo el propietario).
+    // ANTES: cualquier usuario con permiso de edición podía borrar la lista del propietario,
+    // y redirect()->back() desde la propia lista llevaba a una página 404.
     public function destroy(string $id)
     {
-        $lista = $this->obtenerListaEditable($id);
+        $lista = $this->obtenerListaPropia($id);
+        $nombre = $lista->nombre;
         $lista->delete();
 
-        return redirect()->back()
-            ->with('success', 'Lista eliminada con éxito.');
+        return redirect()->route('lista.index')
+            ->with('success', 'Lista «' . $nombre . '» eliminada.');
     }
 
 

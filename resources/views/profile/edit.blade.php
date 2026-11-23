@@ -1,6 +1,8 @@
 @extends('layouts.master')
 
-@section('titulo', 'Mi perfil')
+@section('titulo', 'Mi perfil - Lista de la compra')
+{{-- los errores salen debajo de cada campo: no hace falta el resumen de arriba (partials/flash) --}}
+@section('errores_inline', '1')
 
 {{-- variables que manda el ProfileController:
 $user: el usuario logeado
@@ -12,11 +14,11 @@ $tienePassword: true si tiene contraseña (los usuarios que solo entran con goog
     <div class="py-4">
         <h1 class="h3 mb-4">Mi perfil</h1>
         {{-- mensaje confirmacion with success.. viene del profilecontroller --}}
-        @if (session('success'))
+{{--         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show" role="alert">
                 {{ session('success') }}
             </div>
-        @endif
+        @endif --}}
 
         <div class="row g-4">
             {{-- columna izquierda: resumen --}}
@@ -24,8 +26,8 @@ $tienePassword: true si tiene contraseña (los usuarios que solo entran con goog
                 <div class="card shadow-sm border-0">
                     <div class="card-body text-center p-4">
                         @include('partials.avatar', ['user' => $user, 'size' => 96])
-                        <h2 class="h5 mt-3 mb-0">{$user->name}</h2>
-                        <p class="text-muted mb-3">{$user->email}</p>
+                        <h2 class="h5 mt-3 mb-0">{{ $user->name }}</h2>
+                        <p class="text-muted mb-3">{{ $user->email }}</p>
                         {{-- como puede entrar este usuario: los dos metodos del login de la actividad --}}
                         <div class="d-flex flex-wrap justify-content-center gap-2">
                             @if ($user->google_id)
@@ -98,6 +100,8 @@ $tienePassword: true si tiene contraseña (los usuarios que solo entran con goog
                             </p>
                         @endif
 
+                        {{-- este formulario envia a ProfileController@updatePassword (PUT /perfil/password) --}}
+                        <form action="{{ route('profile.password') }}" method="POST">
                         @csrf
                         @method('PUT')
 

@@ -1,273 +1,258 @@
 @extends('layouts.master')
 
-@section('titulo', 'Mostrar lista')
+@section('titulo', $lista->nombre . ' - Lista de la compra')
 
+{{--
+    variables que manda ListaController@show:
+      $lista          : la lista
+      $items          : productos de la lista (paginados, ya filtrados por estado). $producto->pivot->cantidad / ->completado
+      $total / $completados : numeros para la barra de progreso y las pestañas
+      $estado         : 'todos' | 'pendientes' | 'completados'
+      $disponibles    : productos que aun NO estan en la lista, agrupados por categoria (para el desplegable de añadir)
+      $esPropietario  : true si la lista es mia
+      $permiso        : 'ver' | 'editar' (null si soy el propietario)
+      $puedeEditar    : true si soy propietario o tengo permiso 'editar'
+      $numCompartidos : a cuantas personas he compartido la lista
+--}}
 @section('content')
 
-    <div class="container mt-4">
-        <div class="row justify-content-center">
-            <div class="card shadow border-0">
-                <div class="card-body text-center">
+    {{-- migas de pan: dicen donde estas y permiten volver --}}
+    <nav aria-label="Ruta de navegación">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ route('lista.index') }}" class="link-success">Mis listas</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ $lista->nombre }}</li>
+        </ol>
+    </nav>
 
-                    @if (session('success'))
-                        <div class="alert alert-success">
-                            {{ session('success') }}
-                        </div>
-                    @endif
+    {{-- ============ CABECERA ============ --}}
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between gap-3">
 
-                    <h5>#{{ $lista->id }} - {{ $lista->nombre }}</h5>
+                <div>
+                    <h1 class="h3 mb-2">{{ $lista->nombre }}</h1>
 
-                    <br>
-
-                    <a class="btn btn-secondary" href="{{ route('lista.index') }}">
-                        Volver
-                    </a>
-
-                    @if ($puedeEditar)
-                        <a class="btn btn-warning" href="{{ route('lista.edit', $lista->id) }}">
-                            Modificar
-                        </a>
-
-                        <form action="{{ route('lista.destroy', $lista->id) }}" method="POST" style="display:inline;">
-                            @csrf
-                            @method('DELETE')
-
-                            <button class="btn btn-danger" type="submit">
-                                Eliminar
-                            </button>
-                        </form>
-                    @endif
-
-                    @if ($lista->user_id == Auth::id())
-                        <a href="{{ route('lista.compartir.form', $lista->id) }}" class="btn btn-primary">
-                            Compartir lista
-                        </a>
-
-                        <a href="{{ route('lista.compartidos', $lista->id) }}" class="btn btn-info">
-                            Gestionar usuarios
-                        </a>
-                    @endif
-
-                    <hr>
-
-                    @if ($puedeEditar)
-                        <hr>
-
-                        <h5>Añadir productos</h5>
-
-                        {{-- Seleccionar categoría --}}
-                        <form action="{{ route('lista.show', $lista->id) }}" method="GET">
-
-                            <div class="row align-items-end">
-
-                                <div class="col-md-8 mb-3">
-                                    <label for="categoria_id" class="form-label">Categoría</label>
-
-                                    <select name="categoria_id" id="categoria_id" class="form-select" required>
-                                        <option value="">Selecciona una categoría</option>
-
-                                        @foreach ($categorias as $categoria)
-                                            <option value="{{ $categoria->id }}"
-                                                {{ $categoriaId == $categoria->id ? 'selected' : '' }}>
-                                                {{ $categoria->nombre }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-
-                                <div class="col-md-4 mb-3">
-                                    <button type="submit" class="btn btn-primary w-100">
-                                        Buscar productos
-                                    </button>
-                                </div>
-
-                            </div>
-                        </form>
-
-                        {{-- Mostrar productos de la categoría seleccionada --}}
-                        @if ($categoriaId)
-
-                            @if ($productos->isEmpty())
-                                <div class="alert alert-info">
-                                    No hay productos disponibles en esta categoría.
-                                </div>
-                            @else
-                                <form action="{{ route('lista.addProducto', $lista->id) }}" method="POST">
-                                    @csrf
-
-                                    <div class="row align-items-end">
-
-                                        <div class="col-md-6 mb-3">
-                                            <label for="producto_id" class="form-label">Producto</label>
-
-                                            <select name="producto_id" id="producto_id" class="form-select" required>
-                                                <option value="">Selecciona un producto</option>
-
-                                                @foreach ($productos as $producto)
-                                                    <option value="{{ $producto->id }}">
-                                                        {{ $producto->nombre }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-
-                                        <div class="col-md-3 mb-3">
-                                            <label for="cantidad" class="form-label">Cantidad</label>
-
-                                            <input type="number" name="cantidad" id="cantidad" class="form-control"
-                                                min="1" value="{{ old('cantidad', 1) }}" required>
-                                        </div>
-
-                                        <div class="col-md-3 mb-3">
-                                            <button type="submit" class="btn btn-success w-100">
-                                                Añadir producto
-                                            </button>
-                                        </div>
-
-                                    </div>
-                                </form>
-
-                            @endif
-
+                    <p class="mb-0">
+                        @if ($esPropietario)
+                            <span class="badge text-bg-success">Mía</span>
+                            <span class="text-body-secondary small ms-1">
+                                @if ($numCompartidos > 0)
+                                    Compartida con {{ $numCompartidos }} {{ $numCompartidos === 1 ? 'persona' : 'personas' }}
+                                @else
+                                    No la has compartido con nadie
+                                @endif
+                            </span>
+                        @else
+                            <span class="badge text-bg-info">{{ $permiso === 'editar' ? 'Puedes editar' : 'Solo lectura' }}</span>
+                            <span class="text-body-secondary small ms-1">De {{ $lista->user->name }}</span>
                         @endif
-                    @endif
+                    </p>
+                </div>
 
+                {{-- acciones de la lista: solo el propietario --}}
+                @if ($esPropietario)
+                    <div class="d-flex flex-wrap gap-2 align-self-start">
+                        <a href="{{ route('lista.compartir.form', $lista->id) }}" class="btn btn-outline-success btn-sm">
+                            <i class="bi bi-people me-1" aria-hidden="true"></i>Compartir
+                        </a>
+                        <a href="{{ route('lista.compartidos', $lista->id) }}" class="btn btn-outline-secondary btn-sm">
+                            Quién tiene acceso
+                        </a>
+                        <a href="{{ route('lista.edit', $lista->id) }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-pencil me-1" aria-hidden="true"></i>Renombrar
+                        </a>
+                        <button type="button" class="btn btn-outline-danger btn-sm"
+                            data-bs-toggle="modal" data-bs-target="#modalConfirmar"
+                            data-confirmar-action="{{ route('lista.destroy', $lista->id) }}"
+                            data-confirmar-titulo="Eliminar lista"
+                            data-confirmar-mensaje="¿Seguro que quieres eliminar «{{ $lista->nombre }}» y todos sus productos? Esta acción no se puede deshacer."
+                            data-confirmar-boton="Eliminar">
+                            <i class="bi bi-trash me-1" aria-hidden="true"></i>Eliminar
+                        </button>
+                    </div>
+                @endif
+            </div>
 
-
-                    <h5>Productos</h5>
-
-                    @if ($lista->productos->isEmpty())
-                        <p>No hay productos en esta lista</p>
-                    @else
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>Completado</th>
-                                    <th>Nombre</th>
-                                    <th>Categoria</th>
-                                    <th>Cantidad</th>
-                                    <th>Acciones</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                @foreach ($lista->productos as $producto)
-                                    <tr>
-                                        <td>
-                                            @if ($puedeEditar)
-                                                <form
-                                                    action="{{ route('lista.producto.toggle', [$lista->id, $producto->id]) }}"
-                                                    method="POST">
-                                                    @csrf
-                                                    @method('PATCH')
-
-                                                    <input type="checkbox" class="form-check-input"
-                                                        aria-label="Marcar {{ $producto->nombre }} como completado"
-                                                        onchange="this.form.submit()"
-                                                        @if ($producto->pivot->completado) checked @endif>
-                                                </form>
-                                            @else
-                                                @if ($producto->pivot->completado)
-                                                    <span class="badge bg-success">Completado</span>
-                                                @else
-                                                    <span class="badge bg-secondary">Pendiente</span>
-                                                @endif
-                                            @endif
-                                        </td>
-
-                                        <td>
-                                            <span
-                                                @if ($producto->pivot->completado) class="text-decoration-line-through text-muted" @endif>
-                                                {{ $producto->nombre }}
-                                            </span>
-                                        </td>
-
-                                        <td>
-                                            {{ $producto->categoria?->nombre ?? 'Sin categoría' }}
-                                        </td>
-
-                                        <td>{{ $producto->pivot->cantidad }}</td>
-
-                                        <td>
-                                            @if ($puedeEditar)
-                                                <form
-                                                    action="{{ route('lista.removeProducto', [$lista->id, $producto->id]) }}"
-                                                    method="POST">
-                                                    @csrf
-                                                    @method('DELETE')
-
-                                                    <div class="d-flex align-items-center gap-2">
-
-                                                        {{-- Elegir cuántas unidades eliminar --}}
-                                                        <input type="number" name="cantidad"
-                                                            class="form-control form-control-sm" min="1"
-                                                            max="{{ $producto->pivot->cantidad }}" value="1"
-                                                            style="width: 75px;" required>
-
-                                                        <button type="submit" class="btn btn-danger btn-sm">
-                                                            Quitar
-                                                        </button>
-
-                                                    </div>
-                                                </form>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    @endif
-
+            {{-- progreso --}}
+            @php $porcentaje = $total > 0 ? round($completados / $total * 100) : 0; @endphp
+            <div class="mt-4">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="fw-medium">Progreso</span>
+                    <span class="text-body-secondary">
+                        @if ($total === 0)
+                            Lista vacía
+                        @else
+                            {{ $completados }} de {{ $total }} completados
+                        @endif
+                    </span>
+                </div>
+                <div class="progress" role="progressbar" aria-label="Productos completados"
+                    aria-valuenow="{{ $porcentaje }}" aria-valuemin="0" aria-valuemax="100" style="height: 10px;">
+                    <div class="progress-bar bg-success" style="width: {{ $porcentaje }}%"></div>
                 </div>
             </div>
         </div>
-        {{-- Paginación móvil --}}
-        <div class="d-flex d-md-none justify-content-center">
-            <ul class="pagination pagination-sm mb-0">
+    </div>
 
-                @if ($productosLista->onFirstPage())
-                    <li class="page-item disabled">
-                        <span class="page-link">«</span>
-                    </li>
+    {{-- ============ AÑADIR PRODUCTO ============ --}}
+    @if ($puedeEditar)
+        <form method="POST" action="{{ route('lista.addProducto', $lista->id) }}" class="card shadow-sm border-0 mb-4">
+            @csrf
+            <div class="card-body">
+                <h2 class="h5 mb-3">Añadir un producto</h2>
+
+                @if ($disponibles->isEmpty())
+                    <p class="text-body-secondary mb-0">Ya has añadido todos los productos del catálogo.</p>
                 @else
-                    <li class="page-item">
-                        <a class="page-link" href="{{ $productosLista->previousPageUrl() }}">«</a>
-                    </li>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-md">
+                            <label for="producto_id" class="form-label">Producto</label>
+                            {{-- optgroup = los productos salen agrupados por categoria dentro del desplegable --}}
+                            <select id="producto_id" name="producto_id" class="form-select" required>
+                                <option value="" selected disabled>Elige un producto…</option>
+                                @foreach ($disponibles as $categoria => $productos)
+                                    <optgroup label="{{ $categoria }}">
+                                        @foreach ($productos as $producto)
+                                            <option value="{{ $producto->id }}">{{ $producto->nombre }}</option>
+                                        @endforeach
+                                    </optgroup>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="col-6 col-md-2">
+                            <label for="cantidad" class="form-label">Cantidad</label>
+                            <input id="cantidad" name="cantidad" type="number" min="1" value="1" required class="form-control">
+                        </div>
+
+                        <div class="col-6 col-md-auto">
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Añadir
+                            </button>
+                        </div>
+                    </div>
                 @endif
+            </div>
+        </form>
+    @else
+        <div class="alert alert-info d-flex gap-2" role="note">
+            <i class="bi bi-eye" aria-hidden="true"></i>
+            <div>Tienes acceso de solo lectura: puedes ver esta lista pero no modificarla.</div>
+        </div>
+    @endif
 
-                @for ($pagina = max(1, $productosLista->currentPage() - 2); $pagina <= min($productosLista->lastPage(), $productosLista->currentPage() + 2); $pagina++)
-                    <li class="page-item {{ $pagina == $productosLista->currentPage() ? 'active' : '' }}">
-                        <a class="page-link" href="{{ $productosLista->url($pagina) }}">{{ $pagina }}</a>
-                    </li>
-                @endfor
+    {{-- ============ PRODUCTOS ============ --}}
+    <section aria-labelledby="titulo-productos">
+        <h2 class="h5 mb-3" id="titulo-productos">Productos</h2>
 
-                @if ($productosLista->currentPage() + 2 < $productosLista->lastPage())
-                    <li class="page-item disabled">
-                        <span class="page-link">...</span>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="{{ $productosLista->url($productosLista->lastPage()) }}">
-                            {{ $productosLista->lastPage() }}
+        @php
+            $pestanas = [
+                'todos' => ['Todos', $total],
+                'pendientes' => ['Pendientes', $total - $completados],
+                'completados' => ['Completados', $completados],
+            ];
+        @endphp
+
+        <nav aria-label="Filtrar productos por estado">
+            <ul class="nav nav-pills mb-3 gap-1">
+                {{-- $datos[0] = texto de la pestaña, $datos[1] = cuantos productos tiene --}}
+                @foreach ($pestanas as $clave => $datos)
+                    <li class="nav-item">
+                        <a class="nav-link {{ $estado === $clave ? 'active' : '' }}"
+                            href="{{ route('lista.show', ['id' => $lista->id, 'estado' => $clave]) }}"
+                            @if ($estado === $clave) aria-current="page" @endif>
+                            {{ $datos[0] }}
+                            <span class="badge {{ $estado === $clave ? 'text-bg-light' : 'text-bg-secondary' }} ms-1">{{ $datos[1] }}</span>
                         </a>
                     </li>
-                @endif
-
-                @if ($productosLista->hasMorePages())
-                    <li class="page-item">
-                        <a class="page-link" href="{{ $productosLista->nextPageUrl() }}">»</a>
-                    </li>
-                @else
-                    <li class="page-item disabled">
-                        <span class="page-link">»</span>
-                    </li>
-                @endif
-
+                @endforeach
             </ul>
-        </div>
+        </nav>
 
-        {{-- Paginación escritorio --}}
-        <div class="d-none d-md-flex justify-content-center">
-            {{ $productosLista->links() }}
-        </div>
+        @if ($items->isEmpty())
+            <div class="vacio text-center p-4">
+                @if ($total === 0)
+                    <i class="bi bi-basket fs-1 text-success" aria-hidden="true"></i>
+                    <p class="fw-medium mb-1">Esta lista está vacía</p>
+                    <p class="text-body-secondary mb-0">
+                        {{ $puedeEditar ? 'Elige un producto en el desplegable de arriba para empezar.' : 'Todavía no tiene productos.' }}
+                    </p>
+                @else
+                    <p class="fw-medium mb-0">No hay productos {{ $estado === 'pendientes' ? 'pendientes' : 'completados' }}</p>
+                @endif
+            </div>
+        @else
+            <ul class="list-group shadow-sm">
+                @foreach ($items as $producto)
+                    @php $hecho = (bool) $producto->pivot->completado; @endphp
 
-    @endsection
+                    <li class="list-group-item d-flex align-items-center gap-3 py-3 {{ $hecho ? 'item-hecho' : '' }}">
+
+                        {{-- marcar como completado / pendiente (sin recargar menus: un PATCH y vuelve aqui) --}}
+                        @if ($puedeEditar)
+                            <form method="POST" action="{{ route('lista.producto.toggle', [$lista->id, $producto->id]) }}">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit"
+                                    class="btn btn-link btn-check-item p-0 {{ $hecho ? 'text-success' : 'text-secondary' }}"
+                                    aria-label="Marcar «{{ $producto->nombre }}» como {{ $hecho ? 'pendiente' : 'completado' }}">
+                                    <i class="bi {{ $hecho ? 'bi-check-circle-fill' : 'bi-circle' }}" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        @else
+                            <span class="btn-check-item {{ $hecho ? 'text-success' : 'text-secondary' }}">
+                                <i class="bi {{ $hecho ? 'bi-check-circle-fill' : 'bi-circle' }}" aria-hidden="true"></i>
+                            </span>
+                        @endif
+
+                        <div class="flex-grow-1">
+                            <div class="item-nombre fw-medium">
+                                {{ $producto->nombre }}
+                                {{-- el tachado no lo anuncia un lector de pantalla: lo decimos con texto oculto --}}
+                                @if ($hecho)<span class="visually-hidden">(completado)</span>@endif
+                            </div>
+                            <div class="small text-body-secondary">{{ $producto->categoria?->nombre ?? 'Sin categoría' }}</div>
+                        </div>
+
+                        <span class="badge text-bg-light border fs-6" title="Cantidad">
+                            <span class="visually-hidden">Cantidad:</span>× {{ $producto->pivot->cantidad }}
+                        </span>
+
+                        @if ($puedeEditar)
+                            <div class="d-flex gap-1">
+                                {{-- quitar UNA unidad (solo si hay mas de una) --}}
+                                @if ($producto->pivot->cantidad > 1)
+                                    <form method="POST" action="{{ route('lista.removeProducto', [$lista->id, $producto->id]) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <input type="hidden" name="cantidad" value="1">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                            aria-label="Quitar una unidad de {{ $producto->nombre }}" title="Quitar una unidad">
+                                            <i class="bi bi-dash-lg" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                @endif
+
+                                {{-- quitar el producto entero (cantidad = todas las unidades que hay) --}}
+                                <form method="POST" action="{{ route('lista.removeProducto', [$lista->id, $producto->id]) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <input type="hidden" name="cantidad" value="{{ $producto->pivot->cantidad }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                        aria-label="Quitar {{ $producto->nombre }} de la lista" title="Quitar de la lista">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+
+            <div class="d-flex justify-content-center mt-4">
+                {{ $items->links() }}
+            </div>
+        @endif
+    </section>
+
+@endsection

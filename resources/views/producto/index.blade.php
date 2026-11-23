@@ -1,185 +1,123 @@
 @extends('layouts.master')
 
-@section('titulo', 'Productos')
+@section('titulo', 'Productos - Lista de la compra')
 
+{{--
+    variables que manda ProductoController@index:
+      $arrayProductos: productos paginados (con su categoria)
+      $categorias: todas las categorias (para el filtro)
+      $categoriaId / $q: filtros actuales
+      $listasDisponibles: MIS listas donde puedo añadir productos (propias + compartidas con permiso de edicion)
+--}}
 @section('content')
 
-    <div class="container mt-4">
+    <h1 class="h3 mb-1">Catálogo de productos</h1>
+    <p class="text-body-secondary mb-4">Busca un producto y añádelo directamente a una de tus listas.</p>
 
-        <h4>Catálogo de productos</h4>
+    {{-- ============ BUSCADOR + CATEGORIA ============ --}}
+    <form action="{{ route('producto.index') }}" method="GET" role="search" class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md">
+                    <label for="q" class="form-label mb-1">Buscar por nombre</label>
+                    <div class="input-group">
+                        <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
+                        <input id="q" type="search" name="q" value="{{ $q }}" class="form-control" placeholder="Ej.: leche">
+                    </div>
+                </div>
 
-        {{-- Filtro por categoría --}}
-        <form action="{{ route('producto.index') }}" method="GET" class="mb-3">
-
-            <div class="row align-items-end">
-
-                <div class="col-12 col-md-4">
-                    <label for="categoria_id" class="form-label">Categoría</label>
-
+                <div class="col-8 col-md-4">
+                    <label for="categoria_id" class="form-label mb-1">Categoría</label>
                     <select name="categoria_id" id="categoria_id" class="form-select">
-
-                        <option value="">Todos los productos</option>
-
+                        <option value="">Todas las categorías</option>
                         @foreach ($categorias as $categoria)
-                            <option value="{{ $categoria->id }}" {{ $categoriaId == $categoria->id ? 'selected' : '' }}>
+                            <option value="{{ $categoria->id }}" @selected($categoriaId == $categoria->id)>
                                 {{ $categoria->nombre }}
                             </option>
                         @endforeach
-
                     </select>
                 </div>
 
-                <div class="col-12 col-md-2 mt-2">
-                    <button type="submit" class="btn btn-primary w-100">
-                        Filtrar
-                    </button>
+                <div class="col-4 col-md-auto">
+                    <button type="submit" class="btn btn-success w-100">Filtrar</button>
                 </div>
-
             </div>
+        </div>
+    </form>
 
-        </form>
+    {{-- no tiene listas donde añadir: se lo decimos una vez, arriba, en vez de en cada tarjeta --}}
+    @if ($listasDisponibles->isEmpty())
+        <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" role="note">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <span class="me-auto">Para añadir productos necesitas una lista.</span>
+            <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalNuevaLista">
+                Crear una lista
+            </button>
+        </div>
+    @endif
 
-        @if ($arrayProductos->isEmpty())
+    @if ($arrayProductos->isEmpty())
 
-            <div class="alert alert-info">
-                No hay productos en esta categoría.
-            </div>
-        @else
-            {{-- Tabla para pantallas medianas y grandes --}}
-            <div class="table-responsive d-none d-md-block">
+        <div class="vacio text-center p-5">
+            <i class="bi bi-search fs-1 text-success" aria-hidden="true"></i>
+            <p class="fw-medium mb-1">No hemos encontrado productos con esos filtros</p>
+            <a href="{{ route('producto.index') }}" class="btn btn-outline-success btn-sm mt-2">Quitar los filtros</a>
+        </div>
 
-                <table class="table table-primary table-striped border-light shadow border-0">
+    @else
 
-                    <thead class="text-center border border-black">
-                        <tr>
-                            <th scope="col">#</th>
-                            <th scope="col">Nombre de categoría</th>
-                            <th scope="col">Nombre de producto</th>
-                            <th scope="col">Acciones</th>
-                        </tr>
-                    </thead>
+        <p class="text-body-secondary small mb-3" aria-live="polite">
+            Mostrando {{ $arrayProductos->firstItem() }}-{{ $arrayProductos->lastItem() }} de {{ $arrayProductos->total() }}
+            {{ $arrayProductos->total() === 1 ? 'producto' : 'productos' }}
+        </p>
 
-                    <tbody class="text-center table-group-divider">
-
-                        @foreach ($arrayProductos as $producto)
-                            <tr>
-                                <td>{{ $producto->id }}</td>
-
-                                <td>{{ $producto->categoria?->nombre ?? 'Sin categoría' }}</td>
-
-                                <td>{{ $producto->nombre }}</td>
-
-                                <td>
-                                    <a href="{{ route('producto.show', ['id' => $producto->id]) }}" class="btn btn-primary">
-                                        Visualizar
-                                    </a>
-                                </td>
-                            </tr>
-                        @endforeach
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-            {{-- Tarjetas para móviles --}}
-            <div class="d-md-none">
-
-                @foreach ($arrayProductos as $producto)
-                    <div class="card shadow-sm mb-3">
-
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+            @foreach ($arrayProductos as $producto)
+                <div class="col">
+                    <article class="card h-100 border-0 shadow-sm">
                         <div class="card-body">
-
-                            <h5 class="card-title">
-                                {{ $producto->nombre }}
-                            </h5>
-
-                            <p class="card-text mb-2">
-                                <strong>ID:</strong> #{{ $producto->id }}
-                            </p>
-
-                            <p class="card-text mb-3">
-                                <strong>Categoría:</strong>
-                                {{ $producto->categoria?->nombre ?? 'Sin categoría' }}
-                            </p>
-
-                            <a href="{{ route('producto.show', ['id' => $producto->id]) }}" class="btn btn-primary w-100">
-                                Visualizar
-                            </a>
-
+                            <h2 class="h6 card-title mb-1">
+                                <a href="{{ route('producto.show', ['id' => $producto->id]) }}" class="text-decoration-none text-body">
+                                    {{ $producto->nombre }}
+                                </a>
+                            </h2>
+                            <span class="badge text-bg-light border">{{ $producto->categoria?->nombre ?? 'Sin categoría' }}</span>
                         </div>
 
-                    </div>
-                @endforeach
+                        @if ($listasDisponibles->isNotEmpty())
+                            <div class="card-footer bg-transparent border-0 pt-0">
+                                <form action="{{ route('producto.addLista', $producto->id) }}" method="POST">
+                                    @csrf
+                                    <label for="lista-{{ $producto->id }}" class="visually-hidden">
+                                        Lista donde añadir {{ $producto->nombre }}
+                                    </label>
+                                    <select id="lista-{{ $producto->id }}" name="lista_id" class="form-select form-select-sm mb-2" required>
+                                        <option value="" selected disabled>Elige una lista…</option>
+                                        @foreach ($listasDisponibles as $lista)
+                                            <option value="{{ $lista->id }}">{{ $lista->nombre }}</option>
+                                        @endforeach
+                                    </select>
 
-            </div>
+                                    <div class="input-group input-group-sm">
+                                        <label for="cantidad-{{ $producto->id }}" class="visually-hidden">Cantidad de {{ $producto->nombre }}</label>
+                                        <input id="cantidad-{{ $producto->id }}" type="number" name="cantidad" min="1" value="1"
+                                            required class="form-control" style="max-width: 5rem;">
+                                        <button type="submit" class="btn btn-success flex-grow-1">
+                                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Añadir
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        @endif
+                    </article>
+                </div>
+            @endforeach
+        </div>
 
-<div class="paginacion-fija">
+        <div class="d-flex justify-content-center mt-4">
+            {{ $arrayProductos->links() }}
+        </div>
 
-    {{-- Paginación móvil --}}
-    <div class="d-flex d-md-none justify-content-center">
-        <ul class="pagination pagination-sm mb-0">
-
-            {{-- Anterior --}}
-            @if ($arrayProductos->onFirstPage())
-                <li class="page-item disabled">
-                    <span class="page-link">«</span>
-                </li>
-            @else
-                <li class="page-item">
-                    <a class="page-link" href="{{ $arrayProductos->previousPageUrl() }}">«</a>
-                </li>
-            @endif
-
-            {{-- Dos páginas anteriores, página actual y dos siguientes --}}
-            @for ($pagina = max(1, $arrayProductos->currentPage() - 2);
-                  $pagina <= min($arrayProductos->lastPage(), $arrayProductos->currentPage() + 2);
-                  $pagina++)
-
-                <li class="page-item {{ $pagina == $arrayProductos->currentPage() ? 'active' : '' }}">
-                    <a class="page-link" href="{{ $arrayProductos->url($pagina) }}">
-                        {{ $pagina }}
-                    </a>
-                </li>
-            @endfor
-
-            {{-- Última página --}}
-            @if ($arrayProductos->currentPage() + 2 < $arrayProductos->lastPage())
-                <li class="page-item disabled">
-                    <span class="page-link">...</span>
-                </li>
-
-                <li class="page-item">
-                    <a class="page-link" href="{{ $arrayProductos->url($arrayProductos->lastPage()) }}">
-                        {{ $arrayProductos->lastPage() }}
-                    </a>
-                </li>
-            @endif
-
-            {{-- Siguiente --}}
-            @if ($arrayProductos->hasMorePages())
-                <li class="page-item">
-                    <a class="page-link" href="{{ $arrayProductos->nextPageUrl() }}">»</a>
-                </li>
-            @else
-                <li class="page-item disabled">
-                    <span class="page-link">»</span>
-                </li>
-            @endif
-
-        </ul>
-    </div>
-
-    {{-- Paginación escritorio --}}
-    <div class="d-none d-md-flex justify-content-center">
-        {{ $arrayProductos->links() }}
-    </div>
-
-</div>
-
-        @endif
-
-    </div>
+    @endif
 
 @endsection

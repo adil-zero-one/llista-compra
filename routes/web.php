@@ -34,8 +34,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/lista', [ListaController::class, 'index'])
         ->name('lista.index');
 
-    Route::get('/lista/compartidas', [ListaController::class, 'compartidas'])
-        ->name('lista.compartidas');
+/*     Route::get('/lista/compartidas', [ListaController::class, 'compartidas'])
+        ->name('lista.compartidas'); */
 
     Route::get('/lista/create', [ListaController::class, 'create'])
         ->name('lista.create');

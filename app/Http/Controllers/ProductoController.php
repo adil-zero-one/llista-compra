@@ -27,8 +27,14 @@ class ProductoController extends Controller
             $productos->where('categoria_id', $categoriaId);
         }
 
-        // Obtener los productos paginados y conservar el filtro
-        $productos = $productos->paginate(10)->withQueryString();
+        // Buscar por nombre (?q=...)
+        $q = trim((string) $request->query('q', ''));
+        if ($q !== '') {
+            $productos->where('nombre', 'like', '%' . $q . '%');
+        }
+
+        // Obtener los productos paginados (por nombre) y conservar los filtros en la URL
+        $productos = $productos->orderBy('nombre')->paginate(12)->withQueryString();
 
         // Obtener las listas en las que se pueden añadir productos
         $listasDisponibles = $this->obtenerListasEditables();
@@ -37,6 +43,7 @@ class ProductoController extends Controller
             'arrayProductos' => $productos,
             'categorias' => $categorias,
             'categoriaId' => $categoriaId,
+            'q' => $q,
             'listasDisponibles' => $listasDisponibles
         ]);
     }

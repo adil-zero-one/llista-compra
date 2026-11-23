@@ -1,41 +1,44 @@
 @extends('layouts.master')
 
-@section('titulo', 'Editar lista')
+@section('titulo', 'Renombrar lista - Lista de la compra')
+@section('errores_inline', '1')
 
 @section('content')
-    <div class="row">
-        <div class="offset-md-3 col-md-6">
-            <div class="card shadow border-0">
-                <div class="card-header text-center bg-warning-subtle">
-                    Editar lista
-                </div>
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
 
-                <div class="card-body p-2">
-                    <form action="{{ route('lista.update', $lista->id) }}" method="POST">
+            <nav aria-label="Ruta de navegación">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ route('lista.index') }}" class="link-success">Mis listas</a></li>
+                    <li class="breadcrumb-item"><a href="{{ route('lista.show', $lista->id) }}" class="link-success">{{ $lista->nombre }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Renombrar</li>
+                </ol>
+            </nav>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h1 class="h4 mb-4">Renombrar lista</h1>
+
+                    <form method="POST" action="{{ route('lista.update', $lista->id) }}">
                         @csrf
                         @method('PUT')
 
-                        <div class="form-group">
-                            <label for="nom">Nombre</label>
-                            <input type="text" name="nombre" id="nombre" value="{{ old('nombre', $lista->nombre) }}"
-                                class="form-control @error('nombre') is-invalid @enderror" required>
+                        <div class="mb-4">
+                            <label for="nombre" class="form-label">Nombre de la lista</label>
+                            {{-- old('nombre', $lista->nombre): lo que escribiste si hubo un error; si no, el nombre actual --}}
+                            <input id="nombre" name="nombre" type="text" maxlength="40" required autofocus autocomplete="off"
+                                value="{{ old('nombre', $lista->nombre) }}" aria-describedby="ayuda-nombre"
+                                class="form-control @error('nombre') is-invalid @enderror">
                             @error('nombre')
-                                <div class="invalid-feedback">
-                                    {{ $message }}
-                                </div>
+                                <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
+                            <div id="ayuda-nombre" class="form-text">Máximo 40 caracteres.</div>
                         </div>
 
-                        <div class="form-group text-center mt-3">
-                            <button type="submit" class="btn btn-warning">
-                                Actualizar lista
-                            </button>
-
-                            <a href="{{ route('lista.index') }}" class="btn btn-secondary">
-                                Cancelar
-                            </a>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success">Guardar cambios</button>
+                            <a href="{{ route('lista.show', $lista->id) }}" class="btn btn-outline-secondary">Cancelar</a>
                         </div>
-
                     </form>
                 </div>
             </div>
