@@ -32,3 +32,6 @@ locality:
   - fr-roub1
 app_id: da_nZyIPt1UeMBW
 enable_email: true
+capabilities:
+  ssh:
+    enabled: true
