@@ -19,11 +19,6 @@ middlewares usado abajo: guest y auth uno para gente no logeada y para gente que
 
 // barra home / -> enviar gente a la ruta correcta segon logeados o no ? dashboard : login
 
-/* 
-YA ESTA DEFINIDA EN WEB.PHP
-Route::get('/', fn() => Auth::check() ? redirect()->route('dashboard') : redirect()->route('login'));
- */
-
 // middleware para visitadores que no estan logeados
 // group -> crear un groupo con attributos compartidos
 Route::middleware('guest')->group(function () {

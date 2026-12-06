@@ -2,15 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\User;
 
 class Lista extends Model
 {
-    /** @use HasFactory<\Database\Factories\ListaFactory> */
-    use HasFactory;
-
     protected $fillable = ['nombre', 'user_id'];
 
     public function user()

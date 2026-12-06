@@ -27,9 +27,6 @@ pueden entrar tambien con email + contraseña (los dos metodos de login).
 class ProfileController extends Controller
 {
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     /* returnamos la vista directa sin enlaces (pruebas laravel moderno) */
     public function edit(Request $request): View
     {
@@ -44,9 +41,6 @@ class ProfileController extends Controller
         ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -64,10 +58,6 @@ class ProfileController extends Controller
         return redirect()->route('profile.edit')
         ->with('success', 'Perfil se ha actualizado correctamente.');
     }
-
-    /**
-     * Remove the specified resource from storage.
-     */
 
     public function updatePassword(Request $request): RedirectResponse
     {
