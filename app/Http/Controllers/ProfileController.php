@@ -50,7 +50,7 @@ class ProfileController extends Controller
             'name' => ['required', 'string', 'max:40'],
             //unique:users, email => no puede repitirse el email del otro usuario
             //->ignore($user-id) => ...pero si puede quedarse con el suyo
-            'email' => ['required', 'email', 'max:255', Rule::unique('user', 'email')->ignore($user->id)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
         ]);
 
         $user->update($data);
