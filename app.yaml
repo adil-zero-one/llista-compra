@@ -20,6 +20,7 @@ env:
   PHPIX_PHP_THREADS: '4'
   APP_NAME: Lista de la compra
   APP_ENV: local
+  DB_CONNECTION: mysql
   APP_DEBUG: 'false'
   APP_LOCALE: es
 jobs:
