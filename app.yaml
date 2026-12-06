@@ -10,12 +10,15 @@ annotations:
     php_framework: laravel
     php_public_dir: public
     phpix: true
+    node_package_manager: npm
+    npm_version: '11'
   anybuild.run/provider: laravel
+  anybuild.run/version: 0.34.0
+  wasmer.io/version: 7.6.0
 enableDatabase: true
 env:
   PHPIX_PHP_THREADS: '4'
   APP_NAME: Lista de la compra
-  APP_ENV: production
   APP_DEBUG: 'false'
   APP_LOCALE: es
 jobs:
@@ -27,3 +30,5 @@ jobs:
 locality:
   regions:
   - fr-roub1
+app_id: da_nZyIPt1UeMBW
+enable_email: true
