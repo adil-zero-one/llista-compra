@@ -49,6 +49,8 @@ class ListaController extends Controller
         }
 
         // condición "esta lista me la han compartido a mí"
+        // esto es una funcion guardada en una variable (closure). la reutilizamos varias veces abajo.
+        // use ($userId) -> deja usar la variable $userId de fuera dentro de la funcion
         $compartidaConmigo = function ($query) use ($userId) {
             $query->where('users.id', $userId);
         };
@@ -56,6 +58,8 @@ class ListaController extends Controller
         // totales para los números de las pestañas
         $totales = [
             'propias' => Lista::where('user_id', $userId)->count(),
+            // whereHas() -> solo las listas que tienen al menos un usuario compartido
+            // que cumpla la condicion de la closure (que ese usuario sea yo)
             'compartidas' => Lista::whereHas('usuariosCompartidos', $compartidaConmigo)->count(),
         ];
         $totales['todas'] = $totales['propias'] + $totales['compartidas'];
@@ -94,6 +98,8 @@ class ListaController extends Controller
             $consulta->orderBy('id', 'desc');
         }
 
+        // hasta aqui solo hemos ido montando la consulta; paginate() es lo que la ejecuta.
+        // withQueryString() -> los enlaces de las paginas mantienen ?tipo, ?q y ?orden
         $listas = $consulta->paginate(9)->withQueryString();
 
         return view('lista.index', [
@@ -147,6 +153,8 @@ class ListaController extends Controller
             $filaCompartida = $lista->usuariosCompartidos()
                 ->where('users.id', Auth::id())
                 ->first();
+            // ->pivot es la fila de la tabla pivote lista_usuario de ese usuario,
+            // de ahi sacamos su permiso. si no se encuentra, por seguridad tratamos como 'ver'
             $permiso = $filaCompartida ? $filaCompartida->pivot->permiso : 'ver';
         }
 
@@ -180,12 +188,15 @@ class ListaController extends Controller
         // Productos que se pueden añadir (los que aún no están en la lista), agrupados por categoría
         $disponibles = collect();
         if ($puedeEditar) {
+            // ids de los productos que ya estan en la lista, para no ofrecerlos otra vez
             $enLista = $lista->productos()->pluck('productos.id');
 
             $disponibles = Producto::with('categoria')
                 ->whereNotIn('id', $enLista)
                 ->orderBy('nombre')
                 ->get()
+                // groupBy() agrupa la coleccion por el nombre de la categoria:
+                // ['Carne' => [...productos], 'Fruta' => [...]]. sortKeys() ordena esos grupos por nombre
                 ->groupBy(function ($producto) {
                     return $producto->categoria ? $producto->categoria->nombre : 'Sin categoría';
                 })
@@ -287,6 +298,7 @@ class ListaController extends Controller
         }
 
         // Guardar la relación y el permiso
+        // attach() crea la fila en la tabla pivote lista_usuario (lista_id + user_id + permiso)
         $lista->usuariosCompartidos()->attach($usuario->id, [
             'permiso' => $request->permiso
         ]);
@@ -327,6 +339,7 @@ class ListaController extends Controller
             'permiso' => 'required|in:ver,editar'
         ]);
 
+        // solo cambia la columna permiso de la fila que ya existe en lista_usuario
         $lista->usuariosCompartidos()->updateExistingPivot($usuarioId, [
             'permiso' => $request->permiso
         ]);
@@ -339,6 +352,8 @@ class ListaController extends Controller
     {
         $lista = $this->obtenerListaPropia($id);
 
+        // detach() borra la fila de la tabla pivote: el usuario deja de ver la lista,
+        // pero ni la lista ni el usuario se borran
         $lista->usuariosCompartidos()->detach($usuarioId);
 
         return back()->with('success', 'Se ha retirado el acceso al usuario.');
@@ -359,6 +374,9 @@ class ListaController extends Controller
 
         $lista = $this->obtenerListaEditable($lista);
 
+        // syncWithoutDetaching(): si el producto no esta en la lista lo añade,
+        // si ya esta le actualiza la cantidad. y NO quita los otros productos
+        // (un sync() normal si quitaria todos los que no vengan en el array)
         $lista->productos()->syncWithoutDetaching([
             $request->producto_id => [
                 'cantidad' => $request->cantidad,
@@ -426,6 +444,7 @@ class ListaController extends Controller
             ->where('productos.id', $producto)
             ->firstOrFail();
 
+        // ! invierte el valor: si estaba completado pasa a pendiente y al reves
         $completado = !$productoLista->pivot->completado;
 
         $lista->productos()->updateExistingPivot($producto, [
@@ -443,6 +462,8 @@ class ListaController extends Controller
     // Obtener una lista que pertenezca al usuario actual
     private function obtenerListaPropia(string $id)
     {
+        // busca la lista con ese id PERO solo entre las mias.
+        // si no existe o es de otro usuario -> findOrFail() da un error 404
         return Lista::where('user_id', Auth::id())
             ->findOrFail($id);
     }
@@ -454,6 +475,7 @@ class ListaController extends Controller
 
         $esPropietario = $lista->user_id == Auth::id();
 
+        // exists() solo pregunta si hay alguna fila (true/false), no carga los datos
         $esCompartida = $lista->usuariosCompartidos()
             ->where('users.id', Auth::id())
             ->exists();
