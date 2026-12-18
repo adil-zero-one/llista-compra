@@ -2,6 +2,7 @@
     formulario rapido para crear una lista: nombre + Intro. Se usa en el panel (dashboard).
     cuando falla la validacion, el error se pinta aqui debajo (gracias a _origen = rapida).
 --}}
+{{-- true solo si el error de 'nombre' viene de ESTE formulario y no de la ventana "Nueva lista" --}}
 @php $errorRapida = $errors->has('nombre') && old('_origen') === 'rapida'; 
 @endphp
 

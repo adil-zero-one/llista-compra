@@ -116,3 +116,10 @@ main:focus {
     justify-content: center;
     flex-shrink: 0;
 }
+
+/* oculta el texto en ingles "Showing x to y of z results" de la paginacion de laravel
+   (el texto en español esta en producto/index.blade.php, debajo de los numeros) */
+
+/* nav .d-sm-flex>.small.text-muted {
+    display: none;
+} */

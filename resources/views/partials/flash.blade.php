@@ -25,6 +25,7 @@
     </div>
 @endif
 
+{{-- si la pagina ha declarado 'errores_inline' no hacemos nada aqui; si no (@else), pintamos el resumen --}}
 @hasSection('errores_inline')
 @else
     @if ($errors->any() && ! old('_origen'))

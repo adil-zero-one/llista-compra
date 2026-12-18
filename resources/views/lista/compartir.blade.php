@@ -35,6 +35,7 @@
                             <legend class="form-label fs-6">¿Qué puede hacer?</legend>
 
                             <div class="form-check mb-2">
+                                {{-- queda marcado lo que se eligio antes de un error; la primera vez, "ver" --}}
                                 <input class="form-check-input" type="radio" name="permiso" id="permiso-ver" value="ver"
                                     {{ old('permiso', 'ver') === 'ver' ? 'checked' : '' }}>
                                 <label class="form-check-label" for="permiso-ver">

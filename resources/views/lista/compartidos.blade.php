@@ -51,6 +51,7 @@
                             <div class="d-flex flex-wrap gap-2 justify-content-md-end">
 
                                 {{-- cambiar el permiso --}}
+                                {{-- la ruta necesita dos datos: que lista y a que usuario le cambiamos el permiso --}}
                                 <form action="{{ route('lista.compartidos.actualizar', [$lista->id, $usuario->id]) }}"
                                     method="POST" class="d-flex gap-2">
                                     @csrf

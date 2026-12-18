@@ -34,6 +34,7 @@
         <ul class="nav nav-pills mb-3 gap-1">
             @foreach ($pestanas as $clave => $texto)
                 <li class="nav-item">
+                    {{-- array_merge junta la pestaña con la busqueda y el orden para formar la URL --}}
                     <a class="nav-link {{ $tipo === $clave ? 'active' : '' }}"
                         href="{{ route('lista.index', array_merge(['tipo' => $clave], $conservar)) }}"
                         @if ($tipo === $clave) aria-current="page" @endif>

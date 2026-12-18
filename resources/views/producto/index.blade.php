@@ -31,6 +31,7 @@
                     <select name="categoria_id" id="categoria_id" class="form-select">
                         <option value="">Todas las categorías</option>
                         @foreach ($categorias as $categoria)
+                            {{-- @selected deja marcada la categoria por la que se esta filtrando --}}
                             <option value="{{ $categoria->id }}" @selected($categoriaId == $categoria->id)>
                                 {{ $categoria->nombre }}
                             </option>
@@ -81,6 +82,7 @@
                                     {{ $producto->nombre }}
                                 </a>
                             </h2>
+                            {{-- ?-> evita el error si el producto no tiene categoria, y ?? pone el texto alternativo --}}
                             <span class="badge text-bg-light border">{{ $producto->categoria?->nombre ?? 'Sin categoría' }}</span>
                         </div>
 
@@ -88,6 +90,8 @@
                             <div class="card-footer bg-transparent border-0 pt-0">
                                 <form action="{{ route('producto.addLista', $producto->id) }}" method="POST">
                                     @csrf
+                                    {{-- hay un formulario por producto: el id del producto hace que cada id del HTML sea unico.
+                                         visually-hidden = la etiqueta no se ve, pero la leen los lectores de pantalla --}}
                                     <label for="lista-{{ $producto->id }}" class="visually-hidden">
                                         Lista donde añadir {{ $producto->nombre }}
                                     </label>
@@ -115,6 +119,7 @@
         </div>
 
         <div class="d-flex justify-content-center mt-4">
+            {{-- links() dibuja los botones de la paginacion --}}
             {{ $arrayProductos->links() }}
         </div>
 

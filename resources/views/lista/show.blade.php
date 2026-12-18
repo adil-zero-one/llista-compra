@@ -74,6 +74,7 @@
             </div>
 
             {{-- progreso --}}
+            {{-- porcentaje completado; si la lista esta vacia ponemos 0 para no dividir entre cero --}}
             @php $porcentaje = $total > 0 ? round($completados / $total * 100) : 0; @endphp
             <div class="mt-4">
                 <div class="d-flex justify-content-between small mb-1">
